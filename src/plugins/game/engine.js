@@ -17,6 +17,8 @@ export const CHECKS = {
   special: { great: 5, good: 0, rotation: 1000, earliest: 120 },
 }
 const GLYPH_ROTATION = 1050
+/** Chance that a madness check runs counter-clockwise. */
+const MADNESS_REVERSE = 0.25
 const WIGGLE_ROTATION = 1150
 
 const LATEST_END = 352
@@ -55,9 +57,6 @@ export class TrainerEngine {
     this.streak = 0
     this.score = 0
     this.wiggleDir = 1
-    if (this.active('hyperfocus')) {
-      this.perks.hyperfocus.tokens = 0
-    }
     if (this.madEffect('correctiveaction')) {
       this.effects.correctiveaction.tokens = 3
     }
@@ -187,6 +186,9 @@ export class TrainerEngine {
     this.combo = 0
     this.wiggleDir = 1
     this.check = null
+    if (this.active('hyperfocus')) {
+      this.perks.hyperfocus.tokens = this.perks.hyperfocus.startTokens ?? 0
+    }
     this.lockUntil = 0
     this.nextAt = this.t + 900
     this.emit('roundStart')
@@ -197,9 +199,6 @@ export class TrainerEngine {
     this.progress = won ? 1 : this.progress
     this.storm = 'idle'
     this.breakUntil = this.t + ROUND_BREAK
-    if (this.active('hyperfocus')) {
-      this.perks.hyperfocus.tokens = 0
-    }
     this.emit('roundEnd', { won })
   }
 
@@ -345,7 +344,7 @@ export class TrainerEngine {
       if (wiggle && this.rng() < 0.4) {
         check.rate *= 1.1
       }
-      if (!wiggle && this.rng() < 0.4) {
+      if (!wiggle && this.rng() < MADNESS_REVERSE) {
         check.dir = -1
       }
     }
@@ -374,12 +373,10 @@ export class TrainerEngine {
     if (!active) {
       return
     }
-    // Off-centre, reversed, or both, with equal chances.
-    const roll = Math.min(2, Math.floor(this.rng() * 3))
-    if (roll !== 1) {
+    if (this.rng() < 2 / 3) {
       check.place = this.randomPlace()
     }
-    if (roll !== 0) {
+    if (this.rng() < MADNESS_REVERSE) {
       check.dir = -1
     }
     check.shake = this.rng() < 0.5
@@ -536,7 +533,7 @@ export class TrainerEngine {
     }
     if (hyperfocus) {
       hyperfocus.tokens = kind === 'great'
-        ? Math.min(this.mods.hyperfocusStacksMax, hyperfocus.tokens + 1)
+        ? Math.max(hyperfocus.tokens, Math.min(this.mods.hyperfocusStacksMax, hyperfocus.tokens + 1))
         : 0
     }
     if (check.stakeout) {

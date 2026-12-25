@@ -35,7 +35,7 @@ b {
   bottom: 0;
   min-width: 20px;
   padding: 0 4px;
-  border-radius: 3px;
+  border-radius: 1px;
   background: var(--night);
   font-size: 0.8125rem;
   line-height: 20px;

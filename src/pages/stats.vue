@@ -257,14 +257,14 @@ section > h2,
 .panel h2 { margin-bottom: 14px; font-size: 1.9rem; }
 .filters { display: flex; flex-wrap: wrap; gap: 14px 24px; margin-top: 24px; }
 .filters + .lead { margin-top: 28px; }
-.filters label { display: grid; gap: 4px; color: var(--mist); font-size: 0.9375rem; }
-select { min-height: 44px; padding: 0 12px; border: 1px solid var(--fog); border-radius: 3px; background: var(--pine); color: var(--bone); font-size: 1rem; }
+.filters label { display: grid; gap: 4px; color: var(--dust); font-size: 0.9375rem; }
+select { min-height: 44px; padding: 0 12px; border: 1px solid var(--edge); border-radius: 1px; background: var(--soot); color: var(--bone); font-size: 1rem; }
 
 .overview { display: flex; flex-wrap: wrap; align-items: end; gap: 28px 64px; margin: 40px 0 36px; }
 .hero strong { font-size: clamp(4rem, 9vw, 6rem); font-weight: 600; line-height: 0.9; letter-spacing: -0.03em; }
 .hero span { display: block; margin-top: 10px; font-size: 1.1875rem; }
 .overview dl { flex: 1 1 420px; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 18px 28px; }
-.overview dt { color: var(--mist); font-size: 0.9375rem; }
+.overview dt { color: var(--dust); font-size: 0.9375rem; }
 .overview dd { font-size: 1.375rem; font-weight: 600; }
 
 .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 24px; margin-top: 24px; }
@@ -273,7 +273,7 @@ select { min-height: 44px; padding: 0 12px; border: 1px solid var(--fog); border
 svg + .note,
 .plot + .note { margin-top: 10px; }
 .advice { margin-bottom: 18px; font-size: 1.125rem; font-weight: 600; }
-.note { color: var(--mist); font-size: 0.9688rem; }
+.note { color: var(--dust); font-size: 0.9688rem; }
 figure + .note { margin-top: 16px; }
 .row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
 .empty { margin-top: 20px; }

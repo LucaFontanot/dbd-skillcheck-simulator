@@ -65,7 +65,7 @@ h2 { margin-bottom: 22px; }
 .perks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 26px 44px; list-style: none; }
 .perks li { display: flex; gap: 16px; }
 .perks p,
-.faq p { margin-top: 3px; color: var(--mist); }
+.faq p { margin-top: 3px; color: var(--dust); }
 .faq > div { max-width: 70ch; }
 .faq > div + div { margin-top: 22px; }
 .others { display: grid; }
@@ -74,13 +74,13 @@ h2 { margin-bottom: 22px; }
   grid-template-columns: 190px 1fr;
   gap: 4px 24px;
   padding: 16px 0;
-  border-top: 1px solid var(--pine-up);
+  border-top: 1px solid var(--ash);
   color: var(--bone);
   text-decoration: none;
 }
 .others a:hover strong { color: var(--lamp); }
 .others strong { font-size: 1.1875rem; }
-.others span { color: var(--mist); }
+.others span { color: var(--dust); }
 @media (max-width: 640px) {
   .others a { grid-template-columns: 1fr; }
 }

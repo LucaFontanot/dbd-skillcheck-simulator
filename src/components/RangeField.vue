@@ -39,6 +39,6 @@
 .field { display: grid; grid-template-columns: 1fr auto; gap: 2px 16px; align-content: start; }
 label { font-weight: 600; }
 input { grid-column: 1 / -1; width: 100%; height: 32px; margin: 0; accent-color: var(--lamp); cursor: pointer; }
-p { grid-column: 1 / -1; min-height: 1.5em; color: var(--mist); font-size: 0.9375rem; line-height: 1.45; }
+p { grid-column: 1 / -1; min-height: 1.5em; color: var(--dust); font-size: 0.9375rem; line-height: 1.45; }
 button { padding: 0; border: 0; background: none; color: var(--lamp); text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
 </style>

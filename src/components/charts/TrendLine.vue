@@ -104,20 +104,20 @@
 <style scoped>
 .plot { position: relative; touch-action: pan-y; }
 svg { display: block; width: 100%; }
-text { fill: var(--mist); font-size: 14px; }
+text { fill: var(--dust); font-size: 14px; }
 .end { fill: var(--bone); font-weight: 650; }
-.grid { stroke: var(--pine-up); }
-.cross { stroke: var(--mist); }
+.grid { stroke: var(--ash); }
+.cross { stroke: var(--dust); }
 .line { fill: none; stroke: var(--c-great); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .area { fill: var(--c-great); opacity: 0.1; }
-circle { fill: var(--c-great); stroke: var(--pine); stroke-width: 2; }
+circle { fill: var(--c-great); stroke: var(--soot); stroke-width: 2; }
 .tip {
   position: absolute;
   width: max-content;
   max-width: 190px;
   padding: 7px 11px;
   transform: translate(-50%, -100%);
-  border-radius: 3px;
+  border-radius: 1px;
   background: var(--bone);
   color: var(--night);
   font-size: 0.875rem;
@@ -125,5 +125,5 @@ circle { fill: var(--c-great); stroke: var(--pine); stroke-width: 2; }
   pointer-events: none;
 }
 .tip strong { display: block; }
-.raw { fill: var(--mist); stroke: none; opacity: 0.55; }
+.raw { fill: var(--dust); stroke: none; opacity: 0.55; }
 </style>

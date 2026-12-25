@@ -3,7 +3,7 @@
 ## Project map
 - This is a Vite + Vue 3 app for Dead by Daylight skill-check training. There is no UI framework: styles are plain CSS with tokens in `src/styles/main.css`.
 - `src/app.js` creates the app, `src/main.js` mounts it in the browser, `src/entry-server.js` renders it for the prerender step.
-- `src/App.vue` is the global shell: header, mode strip, footer, toasts. It loads the save and starts the input listeners.
+- `src/App.vue` is the global shell: header with all links on one row (a menu below 1140 px), film grain, footer, toasts. It loads the save and starts the input listeners.
 
 ## Routing and pages
 - Routes are generated from `src/pages/*.vue` via `unplugin-vue-router` in `src/router/index.js`. The app uses web history with a trailing slash; old `/#/` links are redirected in `src/main.js`.
@@ -24,13 +24,13 @@
 
 ## Game logic
 - `src/plugins/game/engine.js` holds every rule: zones, perks, judging, rounds, score. No DOM and no timers, so change it together with `tests/engine.test.js`.
-- `src/plugins/drawer/skillcheck.js` only draws the dial and its effects.
+- `src/plugins/drawer/skillcheck.js` only draws the dial and its effects. `GAME_SIZE` matches the size in the game, and `PREVIEWS` holds the resting dial of each mode.
 - `src/composables/useTrainer.js` connects engine, drawing, sound, inputs and history.
 - Sounds go through `src/plugins/drawer/assets.js`, which loads `public/assets/game/*` (Ogg with an MP3 fallback).
 
 ## Conventions to preserve
 - Use `<script setup>` and 2-space indentation, matching the existing Vue files.
-- Red is for the needle and misses, yellow for greats, blue for goods. Chart fills use `--c-great`, `--c-good`, `--c-fail`.
+- The look is a worn horror tape: soot, dirty bone, dried blood, grain and fog. Bright red (`--miss`) is only for the needle and misses; `--blood` is for the main button and the current page. Yellow is for greats, blue for goods. Chart fills use `--c-great`, `--c-good`, `--c-fail`.
 - Every animation needs to respect `settings.calmEffects` and `prefers-reduced-motion`.
 - Generated files such as `auto-imports.d.ts`, `typed-router.d.ts`, and `components.d.ts` should be treated as read-only.
 

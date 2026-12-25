@@ -93,8 +93,8 @@
   width: min(47vw, 600px);
   padding: 28px;
   transform: translateY(-50%);
-  background: rgb(15 29 34 / 92%);
-  border-radius: 4px;
+  background: rgb(20 18 16 / 92%);
+  border-radius: 1px;
   animation: in 0.35s ease-out;
 }
 @keyframes in {

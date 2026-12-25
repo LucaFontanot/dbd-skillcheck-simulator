@@ -3,7 +3,7 @@
 
   const props = defineProps({ days: { type: Array, required: true } })
 
-  const STEPS = ['#1c3138', '#5a4a22', '#85661f', '#b0831c', '#ffc861']
+  const STEPS = ['#26231f', '#5a4a22', '#85661f', '#b0831c', '#ffc861']
   const active = ref(null)
   const highest = computed(() => Math.max(1, ...props.days.map(d => d.checks)))
   const weeks = computed(() => props.days.at(-1).week + 1)
@@ -40,10 +40,10 @@
 
 <style scoped>
 .grid { display: grid; grid-template-rows: repeat(7, 1fr); gap: 3px; max-width: 520px; }
-.grid span { align-self: center; color: var(--mist); font-size: 0.8125rem; line-height: 1; }
+.grid span { align-self: center; color: var(--dust); font-size: 0.8125rem; line-height: 1; }
 .grid i { aspect-ratio: 1; border-radius: 2px; }
 .grid i:hover { outline: 2px solid var(--bone); }
-figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 20px; max-width: 520px; margin-top: 12px; color: var(--mist); font-size: 0.9063rem; }
+figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 20px; max-width: 520px; margin-top: 12px; color: var(--dust); font-size: 0.9063rem; }
 .scale { display: flex; align-items: center; gap: 3px; }
 .scale i { width: 12px; height: 12px; border-radius: 2px; }
 .scale i:first-of-type { margin-left: 4px; }

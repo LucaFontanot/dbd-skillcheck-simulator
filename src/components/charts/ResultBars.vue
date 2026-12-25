@@ -35,9 +35,9 @@
 <style scoped>
 dl { display: grid; gap: 14px; margin-top: 16px; }
 dt { font-weight: 600; }
-dt span { margin-left: 6px; color: var(--mist); font-weight: 400; font-size: 0.9375rem; }
+dt span { margin-left: 6px; color: var(--dust); font-weight: 400; font-size: 0.9375rem; }
 dd { display: flex; gap: 2px; margin-top: 4px; }
-i { flex: 0 1 0; min-width: 4px; height: 28px; border-radius: 4px; font-style: normal; }
+i { flex: 0 1 0; min-width: 4px; height: 28px; border-radius: 1px; font-style: normal; }
 b { display: block; padding-left: 9px; font-size: 0.875rem; font-weight: 650; line-height: 28px; }
 .great { background: var(--c-great); color: var(--night); }
 .good { background: var(--c-good); color: var(--night); }

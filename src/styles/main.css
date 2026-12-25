@@ -1,25 +1,26 @@
 /*
- * A generator at night: cold pine-green fog, bone-white dial, and tungsten light
- * that only comes on when you do well. Red is kept for the needle and for misses.
+ * A worn horror tape: soot, dirty bone, dried blood, film grain. The bright red
+ * is kept for the needle and for misses, so nothing on screen competes with them.
  */
 :root {
-  --night: #0b1518;
-  --pine: #14242a;
-  --pine-up: #1c3138;
-  --fog: #2f4a50;
-  --mist: #a3b9b8;
-  --bone: #eef0e6;
-  --lamp: #ffc861;
+  --night: #0b0b0a;
+  --soot: #171614;
+  --ash: #26231f;
+  --edge: #4d453a;
+  --dust: #aca290;
+  --bone: #e6dfce;
+  --lamp: #e8b04a;
+  --blood: #74160f;
   --miss: #ff5a46;
 
-  /* Chart fills, checked for colour-blind separation on --pine */
+  /* Chart fills, checked for colour-blind separation on --soot */
   --c-great: #c8941a;
   --c-good: #3b8fc4;
   --c-fail: #d63a34;
 
-  --display: 'Big Shoulders Stencil Variable', 'Arial Narrow', sans-serif;
-  --body: 'Schibsted Grotesk Variable', system-ui, sans-serif;
-  --header: 60px;
+  --display: 'League Gothic Variable', 'Arial Narrow', sans-serif;
+  --body: 'Crimson Pro Variable', Georgia, serif;
+  --header: 64px;
   --gutter: clamp(16px, 4vw, 56px);
 }
 
@@ -33,14 +34,15 @@ html {
   background: var(--night);
   color-scheme: dark;
   -webkit-text-size-adjust: 100%;
-  scrollbar-color: var(--fog) var(--night);
+  scrollbar-color: var(--edge) var(--night);
 }
 
 body {
   margin: 0;
   background: var(--night);
   color: var(--bone);
-  font: 400 1.0625rem/1.6 var(--body);
+  font: 400 1.1875rem/1.5 var(--body);
+  font-variant-numeric: lining-nums;
   overflow-x: hidden;
 }
 
@@ -60,13 +62,18 @@ figure {
 h1,
 h2 {
   font-family: var(--display);
-  font-weight: 800;
-  line-height: 0.95;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  filter: url('#worn-small');
   text-wrap: balance;
 }
 
-h1 { font-size: clamp(3rem, 8vw, 5.75rem); }
-h2 { font-size: clamp(2.1rem, 4.5vw, 3.1rem); }
+h1 { font-size: clamp(3.4rem, 9vw, 6.75rem); line-height: 0.95; }
+@media (min-width: 801px) {
+  h1 { filter: url('#worn'); } /* small letters would lose too much */
+}
+h2 { font-size: clamp(2.3rem, 5vw, 3.4rem); }
 h3 { font-size: 1.125rem; font-weight: 650; line-height: 1.3; }
 p { text-wrap: pretty; }
 
@@ -92,21 +99,32 @@ select {
   gap: 10px;
   min-height: 48px;
   padding: 0 22px;
-  border: 1px solid var(--fog);
-  border-radius: 3px;
-  background: rgb(20 36 42 / 80%);
-  font-weight: 600;
+  border: 1px solid var(--edge);
+  border-radius: 1px;
+  background: rgb(20 18 16 / 80%);
+  font: 400 1.4375rem/1 var(--display);
+  letter-spacing: 0.035em;
   text-decoration: none;
   color: var(--bone);
   cursor: pointer;
   touch-action: manipulation;
 }
-.btn:hover { border-color: var(--mist); }
+.btn:hover { border-color: var(--dust); }
 .btn:active { transform: translateY(1px); }
 .btn:disabled { opacity: 0.5; cursor: default; }
-.btn-main { background: var(--lamp); border-color: var(--lamp); color: var(--night); }
-.btn-main:hover { background: #ffd88b; border-color: #ffd88b; }
-.btn-small { min-height: 40px; padding: 0 14px; font-size: 0.9375rem; }
+/* Painted on by hand: only the paint is rough, the label stays sharp */
+.btn-main { position: relative; isolation: isolate; border-color: transparent; background: none; }
+.btn-main::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  z-index: -1;
+  background: var(--blood);
+  filter: url('#rough');
+}
+.btn-main:hover { border-color: transparent; }
+.btn-main:hover::before { background: #8f1d14; }
+.btn-small { min-height: 40px; padding: 0 14px; font-size: 1.25rem; }
 .btn-danger { border-color: var(--c-fail); }
 
 .page {
@@ -114,9 +132,9 @@ select {
   margin: 0 auto;
   padding: clamp(32px, 6vw, 72px) var(--gutter) 96px;
 }
-.page > h1 { font-size: clamp(2.6rem, 6vw, 4.25rem); }
+.page > h1 { font-size: clamp(2.8rem, 6vw, 4.5rem); filter: url('#worn-small'); }
 .page > .lead { margin-top: 16px; }
-.lead { max-width: 62ch; color: var(--mist); font-size: 1.1875rem; }
+.lead { max-width: 62ch; color: var(--dust); font-size: 1.1875rem; }
 
 .prose { max-width: 70ch; }
 .prose h2 { margin: 2.2em 0 0.5em; font-size: clamp(1.8rem, 3.6vw, 2.4rem); }
@@ -130,21 +148,21 @@ select {
 
 .panel {
   padding: clamp(18px, 3vw, 28px);
-  background: var(--pine);
-  border-radius: 4px;
+  background: var(--soot);
+  border-radius: 1px;
 }
 
 table { width: 100%; border-collapse: collapse; font-size: 0.9688rem; }
-th { font-weight: 600; text-align: left; color: var(--mist); }
+th { font-weight: 600; text-align: left; color: var(--dust); }
 th,
-td { padding: 10px 14px 10px 0; border-bottom: 1px solid var(--pine-up); vertical-align: top; }
+td { padding: 10px 14px 10px 0; border-bottom: 1px solid var(--ash); vertical-align: top; }
 .num { text-align: right; font-variant-numeric: tabular-nums; }
 .scroll-x { overflow-x: auto; }
 
 .key {
   display: inline-block;
   padding: 0 0.5em;
-  border-radius: 3px;
+  border-radius: 1px;
   background: var(--bone);
   color: var(--night);
   font-size: 0.875em;

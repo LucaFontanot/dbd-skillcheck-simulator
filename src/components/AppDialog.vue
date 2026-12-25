@@ -40,8 +40,8 @@ dialog {
   max-height: min(860px, 100dvh - 24px);
   padding: 0;
   border: 0;
-  border-radius: 4px;
-  background: var(--pine);
+  border-radius: 1px;
+  background: var(--soot);
   color: var(--bone);
   overscroll-behavior: contain;
 }
@@ -60,7 +60,7 @@ header {
   justify-content: space-between;
   gap: 16px;
   padding: 20px 0 16px;
-  background: var(--pine);
+  background: var(--soot);
 }
 @media (max-width: 640px) {
   dialog { width: 100vw; max-width: none; margin: auto 0 0; max-height: 92dvh; border-radius: 10px 10px 0 0; }

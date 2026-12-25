@@ -41,6 +41,8 @@ location /assets/ {
 
 Do not send every address to `index.html`: each page has its own file, and unknown addresses should answer 404.
 
+The "Old version" link in the header opens `v1/` inside `BASE_PATH`. That folder is not part of this build: deploy version 1 (branch `master`) there, built with `/v1/` as its public path, and do not delete it when you upload a new `dist/`.
+
 ## Credits
 
 Based on [trekkspace/dbd-skillcheck-simulator](https://github.com/trekkspace/dbd-skillcheck-simulator). Game values come from the [Dead by Daylight Wiki](https://deadbydaylight.wiki.gg/wiki/Skill_Checks).

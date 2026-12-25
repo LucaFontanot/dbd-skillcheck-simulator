@@ -191,7 +191,7 @@ h2 { margin-bottom: 18px; font-size: 1.9rem; }
 .devices .panel { margin: 0; }
 ul { margin: 10px 0 14px; list-style: none; }
 li,
-dl > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; border-bottom: 1px solid var(--pine-up); }
+dl > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; border-bottom: 1px solid var(--ash); }
 dl { margin-top: 22px; }
 dd { display: flex; align-items: center; gap: 14px; }
 li button,

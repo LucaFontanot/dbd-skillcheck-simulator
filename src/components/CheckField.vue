@@ -18,5 +18,5 @@ label { display: flex; gap: 12px; padding: 6px 0; cursor: pointer; }
 input { flex: none; width: 22px; height: 22px; margin: 2px 0 0; accent-color: var(--lamp); }
 span { display: grid; }
 strong { font-weight: 600; }
-strong + span { color: var(--mist); font-size: 0.9375rem; line-height: 1.45; }
+strong + span { color: var(--dust); font-size: 0.9375rem; line-height: 1.45; }
 </style>

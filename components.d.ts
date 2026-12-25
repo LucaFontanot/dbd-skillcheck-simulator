@@ -23,7 +23,6 @@ declare module 'vue' {
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
     RunSummary: typeof import('./src/components/RunSummary.vue')['default']
-    SessionLiveChart: typeof import('./src/components/SessionLiveChart.vue')['default']
     TimingHistogram: typeof import('./src/components/charts/TimingHistogram.vue')['default']
     TrainerStage: typeof import('./src/components/TrainerStage.vue')['default']
     TrendLine: typeof import('./src/components/charts/TrendLine.vue')['default']

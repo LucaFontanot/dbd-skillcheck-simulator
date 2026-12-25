@@ -3,6 +3,8 @@
  * and the zones are, this class turns that into pixels and hit effects.
  */
 
+import { CHECKS } from '@/plugins/game/engine'
+
 const COLORS = {
   bone: '#eef0e6',
   great: '#ffc861',
@@ -10,7 +12,7 @@ const COLORS = {
   fail: '#ff5a46',
   needle: '#e8392b',
   hex: '#ff5a46',
-  ink: '#0b1518',
+  ink: '#0b0b0a',
 }
 /** Side of the canvas, in CSS pixels, at which the dial is as big as in the game: a ring 130 px wide. */
 export const GAME_SIZE = 200
@@ -19,11 +21,30 @@ const FREEZE = 420 // ms a judged check stays on screen
 const DEMO_SPIN = 1100
 const MAX_MARKS = 40
 
+function zones (start, { great, good }) {
+  return {
+    great: [start, start + great * 3.6],
+    good: good ? [start + great * 3.6, start + (great + good) * 3.6] : null,
+  }
+}
+
+/** A typical check of each mode, in the same shape the engine uses. */
+const PREVIEWS = {
+  generator: { type: 'generator', from: 0, dir: 1, ...zones(205, CHECKS.generator) },
+  healing: { type: 'healing', from: 0, dir: 1, ...zones(150, CHECKS.healing) },
+  ds: { type: 'ds', from: 0, dir: 1, ...zones(248, CHECKS.ds) },
+  glyph: { type: 'glyph', from: 0, dir: 1, great: null, good: [140, 175] },
+  wiggle: { type: 'wiggle', from: 0, dir: 1, great: [81, 99], good: [56, 124] },
+  // The needle turns backwards here, as it does late in a run.
+  endless: { type: 'special', from: 0, dir: -1, ...zones(210, CHECKS.special) },
+}
+
 const rad = deg => ((deg - 90) * Math.PI) / 180
 
 class Skillcheck {
-  constructor (canvas) {
+  constructor (canvas, mode) {
     this.canvas = canvas
+    this.mode = mode
     this.ctx = canvas.getContext('2d')
     this.size = 0
     this.frozen = null
@@ -57,9 +78,9 @@ class Skillcheck {
     this.demoStart = null
   }
 
-  /** The dial shown before and after a run: a generator check with its great zone at 7 o'clock. */
-  restingCheck () {
-    return { from: 0, dir: 1, great: [205, 215.8], good: [215.8, 262.6] }
+  /** The dial shown before and after a run. */
+  get preview () {
+    return PREVIEWS[this.mode]
   }
 
   playDemo (now, still = false) {
@@ -155,23 +176,25 @@ class Skillcheck {
   }
 
   renderResting (hint, now) {
-    const check = this.restingCheck()
-    const target = 210
-    let angle = target
+    const check = this.preview
+    const [from, to] = check.great ?? check.good
+    const best = check.great ? 'great' : 'good'
+    const target = (from + to) / 2
+    let travel = target
     if (this.demoStart !== null) {
       const travelled = ((now - this.demoStart) / DEMO_SPIN) * 360
       if (travelled < target) {
-        angle = Math.max(0, travelled)
+        travel = Math.max(0, travelled)
       } else if (!this.demoDone) {
         this.demoDone = true
-        this.burst('great', target, now, false)
+        this.burst(best, check.dir * target, now, false)
         this.onDemoHit?.()
       }
     }
-    this.drawDial(check, this.demoDone && this.marks.length === 0 ? 'great' : null)
+    this.drawDial(check, this.demoDone && this.marks.length === 0 ? best : null)
     this.drawMarks(check, 0.95)
     if (this.marks.length === 0) {
-      this.drawNeedle(angle, 1, !this.demoDone)
+      this.drawNeedle(check.dir * travel, check.dir, !this.demoDone)
       this.drawHint(hint)
     }
   }
@@ -192,9 +215,9 @@ class Skillcheck {
     }
 
     const backing = ctx.createRadialGradient(0, 0, radius * 0.2, 0, 0, radius * 1.45)
-    backing.addColorStop(0, 'rgba(11, 21, 24, 0.62)')
-    backing.addColorStop(0.72, 'rgba(11, 21, 24, 0.5)')
-    backing.addColorStop(1, 'rgba(11, 21, 24, 0)')
+    backing.addColorStop(0, 'rgba(8, 8, 7, 0.62)')
+    backing.addColorStop(0.72, 'rgba(8, 8, 7, 0.5)')
+    backing.addColorStop(1, 'rgba(8, 8, 7, 0)')
     ctx.fillStyle = backing
     ctx.fillRect(-this.size / 2, -this.size / 2, this.size, this.size)
 
@@ -304,7 +327,7 @@ class Skillcheck {
 
   drawText (text, size, color) {
     const { ctx } = this
-    ctx.font = `600 ${size}px "Schibsted Grotesk Variable", system-ui, sans-serif`
+    ctx.font = `${size * 1.3}px "League Gothic Variable", "Arial Narrow", sans-serif`
     ctx.fillStyle = color
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
@@ -317,7 +340,7 @@ class Skillcheck {
     }
     const { ctx } = this
     const size = this.size * 0.06
-    ctx.font = `600 ${size}px "Schibsted Grotesk Variable", system-ui, sans-serif`
+    ctx.font = `${size * 1.3}px "League Gothic Variable", "Arial Narrow", sans-serif`
     const width = ctx.measureText(hint).width + size * 1.3
     ctx.fillStyle = COLORS.bone
     ctx.beginPath()

@@ -44,7 +44,7 @@
       for (const perk of Object.values(perks)) {
         const entry = (live ? run.perks : state.perks)[perk.prop]
         if (entry?.active && perk.modes.includes(props.mode)) {
-          list.push({ item: perk, tokens: entry.tokens ?? null })
+          list.push({ item: perk, tokens: entry.tokens ?? (entry.startTokens || null) })
         }
       }
     }
@@ -213,7 +213,7 @@
 <style scoped>
 .stage {
   position: relative;
-  height: calc(100svh - var(--header) - 44px);
+  height: calc(100svh - var(--header));
   min-height: 560px;
   overflow: hidden;
   isolation: isolate;
@@ -227,7 +227,7 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(90deg, rgb(11 21 24 / 82%), rgb(11 21 24 / 55%) 38%, transparent 62%);
+  background: linear-gradient(90deg, rgb(11 11 10 / 82%), rgb(11 11 10 / 55%) 38%, transparent 62%);
   transition: opacity 0.6s;
 }
 .playing::after { opacity: 0; }
@@ -270,7 +270,7 @@ canvas { display: block; width: 100%; height: 100%; }
   transition: opacity 0.3s, visibility 0.3s;
 }
 .intro > p { max-width: 46ch; margin-top: 20px; font-size: 1.1875rem; }
-.intro .keys { margin-top: 24px; font-size: 1rem; color: #c9d6d4; }
+.intro .keys { margin-top: 24px; font-size: 1rem; color: #cfc6b4; }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
 .stage:not(.is-idle) .intro { opacity: 0; visibility: hidden; }
 
@@ -290,7 +290,7 @@ canvas { display: block; width: 100%; height: 100%; }
   left: 0;
   right: 0;
   transform: translateY(-50%);
-  font: 800 clamp(3rem, 9vw, 6rem) / 1 var(--display);
+  font: 400 clamp(3rem, 9vw, 6rem) / 1 var(--display);
   text-align: center;
 }
 
@@ -304,20 +304,20 @@ canvas { display: block; width: 100%; height: 100%; }
   gap: 14px;
 }
 .bar-wrap p { display: flex; justify-content: space-between; margin-bottom: 6px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.bar { height: 10px; background: rgb(11 21 24 / 75%); overflow: hidden; }
+.bar { height: 10px; background: rgb(11 11 10 / 75%); overflow: hidden; }
 .bar i { display: block; height: 100%; background: var(--bone); transform-origin: left; }
 .bar.full i { background: var(--lamp); }
 .score { display: flex; justify-content: center; align-items: baseline; gap: 14px; }
-.score strong { font: 800 3.25rem/1 var(--display); }
+.score strong { font: 400 3.25rem/1 var(--display); }
 .controls { display: flex; justify-content: center; gap: 10px; }
 
 @media (max-width: 800px) {
-  .stage { height: calc(100svh - var(--header) - 44px); min-height: 540px; }
-  .stage::after { background: linear-gradient(transparent 38%, rgb(11 21 24 / 88%) 68%); }
+  .stage { height: calc(100svh - var(--header)); min-height: 540px; }
+  .stage::after { background: linear-gradient(transparent 38%, rgb(11 11 10 / 88%) 68%); }
   .dial { --rest: 320; top: 31%; transform: translate(0, 0) scale(calc(var(--rest) * var(--per-px))); }
   .playing .dial { top: 46%; }
   .is-ended .dial { display: none; }
-  .stage.is-ended { height: auto; min-height: calc(100svh - var(--header) - 44px); }
+  .stage.is-ended { height: auto; min-height: calc(100svh - var(--header)); }
   .intro { top: auto; bottom: 22px; left: var(--gutter); right: var(--gutter); width: auto; transform: none; }
   .intro h1 { font-size: clamp(2.5rem, 12vw, 4rem); }
   .intro > p { margin-top: 10px; font-size: 1.0313rem; line-height: 1.45; }
@@ -337,7 +337,7 @@ canvas { display: block; width: 100%; height: 100%; }
   .intro > p { margin-top: 8px; font-size: 1rem; line-height: 1.35; }
   .actions { margin-top: 12px; }
   .intro .keys, .intro .equipped { display: none; }
-  .stage.is-ended { height: auto; min-height: calc(100svh - var(--header) - 44px); }
+  .stage.is-ended { height: auto; min-height: calc(100svh - var(--header)); }
   .is-ended .dial { display: none; }
   .dock { width: calc(100% - 32px); grid-template-columns: 1fr auto; align-items: end; bottom: 10px; }
 }

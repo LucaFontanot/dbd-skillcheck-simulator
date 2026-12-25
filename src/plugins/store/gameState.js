@@ -21,7 +21,7 @@ function defaults () {
       thisisnothappening: { active: false, tier: 3 },
       stakeout: { active: false, tokens: 4 },
       fasttrack: { active: false, tokens: 3 },
-      hyperfocus: { active: false },
+      hyperfocus: { active: false, startTokens: 0 },
       mercilessStorm: { active: false },
     },
     settings: {
@@ -93,11 +93,13 @@ class GameState {
       console.warn('Saved settings could not be read, using defaults', error)
     }
     this.gameState.playStatus = 'stop'
-    // Older saves can hold values a perk no longer allows (Fast Track went from 27 tokens to 3).
+    // Older or hand-edited saves can hold values a perk does not allow.
     for (const [prop, perk] of Object.entries(Static.perks)) {
       const saved = this.gameState.perks[prop]
-      if (perk.tokenRange && !perk.tokenRange.includes(saved.tokens)) {
-        saved.tokens = perk.tokenRange.at(-1)
+      if (perk.tokenLimits) {
+        const key = perk.tokenKey ?? 'tokens'
+        const [min, max] = perk.tokenLimits
+        saved[key] = Math.min(max, Math.max(min, Math.round(saved[key])))
       }
       if (perk.tierRange && !perk.tierRange.includes(saved.tier)) {
         saved.tier = perk.tierRange.at(-1)

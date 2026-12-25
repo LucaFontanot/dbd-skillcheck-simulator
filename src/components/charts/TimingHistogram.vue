@@ -70,7 +70,7 @@
 </template>
 
 <style scoped>
-.plot { position: relative; display: flex; margin-top: 14px; border-bottom: 1px solid var(--fog); }
+.plot { position: relative; display: flex; margin-top: 14px; border-bottom: 1px solid var(--edge); }
 .bin { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; padding: 0 1px; outline-offset: -1px; }
 .bin.active { background: rgb(163 185 184 / 10%); }
 i { display: block; width: 100%; max-width: 24px; margin: 0 auto; min-height: 3px; }
@@ -78,8 +78,8 @@ i:first-child { border-radius: 4px 4px 0 0; }
 .great { background: var(--c-great); }
 .good { background: var(--c-good); }
 .fail { background: var(--c-fail); }
-.centre { position: absolute; inset: 0 auto 0 50%; width: 1px; background: var(--fog); }
-.usual { position: absolute; inset: 0 auto 0 0; z-index: 1; border-left: 1.5px dashed var(--mist); pointer-events: none; }
+.centre { position: absolute; inset: 0 auto 0 50%; width: 1px; background: var(--edge); }
+.usual { position: absolute; inset: 0 auto 0 0; z-index: 1; border-left: 1.5px dashed var(--dust); pointer-events: none; }
 .usual span { position: absolute; top: -4px; left: 7px; font-size: 0.875rem; white-space: nowrap; }
 .usual.flip span { left: auto; right: 7px; }
 .tip {
@@ -90,7 +90,7 @@ i:first-child { border-radius: 4px 4px 0 0; }
   max-width: 180px;
   padding: 7px 11px;
   transform: translateX(-50%);
-  border-radius: 3px;
+  border-radius: 1px;
   background: var(--bone);
   color: var(--night);
   font-size: 0.875rem;
@@ -98,7 +98,7 @@ i:first-child { border-radius: 4px 4px 0 0; }
   pointer-events: none;
 }
 .tip strong { display: block; }
-.axis { display: flex; justify-content: space-between; margin-top: 7px; color: var(--mist); font-size: 0.875rem; }
+.axis { display: flex; justify-content: space-between; margin-top: 7px; color: var(--dust); font-size: 0.875rem; }
 .axis span { flex: 1; text-align: center; }
 .axis span:first-child { text-align: left; }
 .axis span:last-child { text-align: right; }

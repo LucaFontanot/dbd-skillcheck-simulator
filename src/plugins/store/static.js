@@ -2,6 +2,10 @@ const BASE = import.meta.env?.BASE_URL ?? '/'
 const KILLER = `${BASE}assets/perks/killer`
 const SURVIVOR = `${BASE}assets/perks/survivor`
 
+/**
+ * Perks with tokens: `tokenRange` holds the values offered as buttons, `tokenLimits` the lowest
+ * and highest number that can be typed in, which may go beyond the game.
+ */
 const Static = {
   perks: {
     hyperfocus: {
@@ -11,6 +15,10 @@ const Static = {
       icon: `${SURVIVOR}/hyperfocus.png`,
       modes: ['generator', 'healing'],
       tip: 'Each great check adds a token. Every token makes the needle 4% faster, checks 4% more frequent and the great bonus 30% bigger. A good check or a miss clears them.',
+      tokenKey: 'startTokens',
+      tokenLabel: 'Start with',
+      tokenRange: [0, 3, 6],
+      tokenLimits: [0, 60],
     },
     stakeout: {
       prop: 'stakeout',
@@ -20,6 +28,7 @@ const Static = {
       modes: ['generator', 'healing'],
       tip: 'Each token turns the next check into a hard one with only a great zone. Hitting it gives 4% extra progress. Hit or miss, the token is spent.',
       tokenRange: [1, 2, 3, 4],
+      tokenLimits: [1, 4],
     },
     thisisnothappening: {
       prop: 'thisisnothappening',
@@ -38,6 +47,7 @@ const Static = {
       modes: ['generator'],
       tip: 'Your next great check spends every token and takes 5 charges off the generator for each one.',
       tokenRange: [1, 2, 3],
+      tokenLimits: [1, 27],
     },
     deadline: {
       prop: 'deadline',
@@ -55,6 +65,7 @@ const Static = {
       modes: ['generator', 'healing'],
       tip: 'Each token cuts the time between the warning sound and the check by 14%. At 5 tokens there is no warning at all. Misses cost 6% more.',
       tokenRange: [1, 2, 3, 4, 5],
+      tokenLimits: [0, 5],
     },
     unnervingPresence: {
       prop: 'unnervingPresence',
@@ -105,7 +116,7 @@ const Static = {
       name: 'Madness',
       type: 'debuff',
       icon: `${BASE}assets/icons/madness.webp`,
-      tip: 'The Doctor\'s checks: off-centre, spinning backwards, or both, and often shaking.',
+      tip: 'The Doctor\'s checks: often off-centre or shaking, and one in four spins backwards.',
     },
     correctiveaction: {
       prop: 'correctiveaction',

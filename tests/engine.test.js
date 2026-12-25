@@ -192,7 +192,7 @@ test('wiggle alternates direction and always targets 3 or 9 o\'clock', () => {
 })
 
 test('madness can reverse the needle and is still judged correctly', () => {
-  const game = setup({ effects: { madness: { active: true } }, rng: () => 0.99 })
+  const game = setup({ effects: { madness: { active: true } }, rng: () => 0 })
   const check = game.untilShown()
   assert.equal(check.dir, -1)
   assert.ok(check.place)
@@ -267,4 +267,29 @@ test('a good on a check without a great zone keeps the streak', () => {
   engine.check = { type: 'glyph', great: null, good: [10, 40], startAt: 0, rate: 1, from: 0, dir: 1 }
   engine.resolve('good', 20, 0, engine.t)
   assert.equal(engine.streak, 4)
+})
+
+test('hyperfocus starts from the chosen tokens, even above the limit', () => {
+  const perks = { hyperfocus: { active: true, startTokens: 10 } }
+  const { engine, untilShown, pressAt } = setup({ perks })
+  const check = untilShown()
+  assert.equal(check.rate.toFixed(4), ((360 * 1.4) / 1100).toFixed(4))
+  pressAt(middle(check.great))
+  assert.equal(engine.perks.hyperfocus.tokens, 10)
+  untilShown()
+  pressAt(5)
+  assert.equal(engine.perks.hyperfocus.tokens, 0)
+  assert.equal(perks.hyperfocus.startTokens, 10)
+})
+
+test('madness reverses about one check in four', () => {
+  for (const mode of ['generator', 'healing', 'ds', 'glyph']) {
+    const { engine } = setup({ mode, effects: { madness: { active: true } }, rng: Math.random })
+    let reversed = 0
+    for (let i = 0; i < 4000; i++) {
+      const check = engine.chained ? engine.buildChained() : engine.buildSingle()
+      reversed += check.dir === -1 ? 1 : 0
+    }
+    assert.ok(reversed > 800 && reversed < 1200, `${mode}: ${reversed} of 4000`)
+  }
 })

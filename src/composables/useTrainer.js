@@ -272,7 +272,7 @@ export function useTrainer (mode, { canvas, hint }) {
   onMounted(() => {
     GameState.load() // the page mounts before App.vue does
     calmQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
-    dial = new Skillcheck(canvas.value)
+    dial = new Skillcheck(canvas.value, mode)
     dial.onDemoHit = () => {
       flash('done')
     }

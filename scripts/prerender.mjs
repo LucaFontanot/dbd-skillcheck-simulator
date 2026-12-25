@@ -25,7 +25,10 @@ const image = `${origin}${base}og.jpg`
 // The two latin font files are needed for the first paint of every page.
 const fonts = Object.values(manifest)
   .flatMap(entry => entry.assets ?? [])
-  .filter((file, i, all) => /-latin-wght-normal.*\.woff2$/.test(file) && all.indexOf(file) === i)
+  .filter((file, i, all) => /(league-gothic-latin-wdth|crimson-pro-latin-wght)-normal.*\.woff2$/.test(file) && all.indexOf(file) === i)
+
+// The forest behind every training page.
+const backdrop = Object.values(manifest).flatMap(entry => entry.assets ?? []).find(file => /forest.*\.webp$/.test(file))
 
 /** Styles and scripts of a lazy page, so it is styled on first paint instead of after its chunk loads. */
 function chunkTags (page) {
@@ -102,6 +105,7 @@ function head (page) {
     `<title>${title}</title>`,
     `<meta name="description" content="${description}" />`,
     ...fonts.map(file => `<link rel="preload" href="${base}${file}" as="font" type="font/woff2" crossorigin />`),
+    ...(page.id ? [`<link rel="preload" href="${base}${backdrop}" as="image" />`] : []),
     ...chunkTags(page),
   ]
   if (page.private) {
@@ -157,4 +161,4 @@ Sitemap: ${origin}${base}sitemap.xml
 `)
 await rm(serverDir, { recursive: true })
 await rm(path.join(out, '.vite'), { recursive: true })
-console.log(`Prerendered ${pages.length + 1} pages for ${origin}${base}`)
+console.log(`Prerendered ${pages.length + 1} pages for ${origin}${base}, ${listed.length} of them in sitemap.xml`)
