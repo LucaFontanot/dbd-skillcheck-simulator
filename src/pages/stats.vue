@@ -1,447 +1,283 @@
 <script setup>
-  import {
-    ArcElement,
-    BarElement,
-    CategoryScale,
-    Chart as ChartJS,
-    Filler,
-    Legend,
-    LinearScale,
-    LineElement,
-    PointElement,
-    Title,
-    Tooltip,
-  } from 'chart.js'
   import { computed, onMounted, ref } from 'vue'
-  import { Bar, Doughnut, Line } from 'vue-chartjs'
-  import { clearHistory, getHistory } from '../plugins/store/sessionManager'
+  import GameState from '@/plugins/store/gameState'
+  import { clearHistory, encodeHistory, getHistory, importHistory } from '@/plugins/store/sessionManager'
+  import {
+    byMode,
+    calendar,
+    formatDuration,
+    loadoutImpact,
+    MODE_LABELS,
+    presses,
+    summarize,
+    timing,
+    timingAdvice,
+    trend,
+  } from '@/plugins/store/statsCompute'
+  import { toast } from '@/plugins/toast'
 
-  ChartJS.register(
-    ArcElement,
-    BarElement,
-    CategoryScale,
-    Filler,
-    Legend,
-    LinearScale,
-    LineElement,
-    PointElement,
-    Title,
-    Tooltip,
-  )
+  const { perks, effects } = GameState.getStatics()
+  const catalog = { ...perks, ...effects }
+  const RANGES = [
+    { value: 7, label: 'Last 7 days' },
+    { value: 30, label: 'Last 30 days' },
+    { value: 0, label: 'All time' },
+  ]
+  const PAGE = 15
 
-  const MODE_COLORS = {
-    generator: '#4CAF50',
-    ds: '#2196F3',
-    glyph: '#9C27B0',
-    wiggle: '#FF9800',
-  }
-  const MODE_LABELS = {
-    generator: 'Generator',
-    ds: 'Decisive Strike',
-    glyph: 'Glyph',
-    wiggle: 'Wiggle',
-  }
-  const MODES = ['generator', 'ds', 'glyph', 'wiggle']
-
+  const ready = ref(false)
   const history = ref([])
-  const modeFilter = ref('all')
-  const showClearDialog = ref(false)
+  const mode = ref('all')
+  const range = ref(0)
+  const shown = ref(PAGE)
+  const clearOpen = ref(false)
+  const file = ref(null)
 
-  onMounted(() => {
+  function reload () {
     history.value = getHistory()
+  }
+  onMounted(() => {
+    reload()
+    ready.value = true
   })
 
-  const filteredHistory = computed(() =>
-    modeFilter.value === 'all'
-      ? history.value
-      : history.value.filter(s => s.mode === modeFilter.value),
-  )
-
-  // ── Summary cards ────────────────────────────────────────────────────────────
-  const totalSessions = computed(() => filteredHistory.value.length)
-
-  const overallAccuracy = computed(() => {
-    let great = 0
-    let total = 0
-    for (const s of filteredHistory.value) {
-      great += s.results.great
-      total += s.results.great + s.results.good + s.results.fail
-    }
-    return total === 0 ? 0 : Math.round((great / total) * 100)
+  const playedModes = computed(() => new Set(history.value.map(s => s.mode)))
+  const sessions = computed(() => {
+    const since = range.value ? Date.now() - range.value * 86_400_000 : 0
+    return history.value.filter(s => (mode.value === 'all' || s.mode === mode.value) && s.startTime >= since)
   })
+  const totals = computed(() => summarize(sessions.value))
+  const hits = computed(() => presses(sessions.value))
+  const aim = computed(() => timing(hits.value))
+  const progress = computed(() => trend(sessions.value))
+  const modes = computed(() => byMode(sessions.value))
+  const impact = computed(() => loadoutImpact(sessions.value, catalog))
+  const days = computed(() => calendar(sessions.value))
+  const recent = computed(() => sessions.value.toReversed().slice(0, shown.value))
+  const headline = computed(() => totals.value.greatRate === null
+    ? { value: totals.value.hitRate, label: 'of your glyph checks hit' }
+    : { value: totals.value.greatRate, label: 'of your checks are great' })
 
-  const avgDuration = computed(() => {
-    if (filteredHistory.value.length === 0) {
-      return '–'
-    }
-    const avg = filteredHistory.value.reduce((sum, s) => sum + s.duration, 0) / filteredHistory.value.length
-    return `${Math.round(avg / 1000)}s`
-  })
+  const dateTime = time => new Date(time).toLocaleString('en', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })
+  const names = session => [...session.perks, ...session.effects].map(key => catalog[key]?.name ?? key).join(', ')
+  const signed = value => `${value > 0 ? '+' : ''}${value}`
 
-  const completionRate = computed(() => {
-    if (filteredHistory.value.length === 0) {
-      return 0
-    }
-    const done = filteredHistory.value.filter(s => s.completed).length
-    return Math.round((done / filteredHistory.value.length) * 100)
-  })
-
-  // ── Sessions per day (last 30 days) ─────────────────────────────────────────
-  function getDayLabels (n) {
-    const labels = []
-    for (let i = n - 1; i >= 0; i--) {
-      const d = new Date()
-      d.setDate(d.getDate() - i)
-      labels.push(
-        `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}`,
-      )
-    }
-    return labels
+  function exportHistory () {
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(new Blob([encodeHistory(history.value)], { type: 'text/plain' }))
+    link.download = 'skill-check-history.txt'
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000)
   }
 
-  function dayKey (ts) {
-    const d = new Date(ts)
-    return `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}`
+  async function onFile (event) {
+    const [picked] = event.target.files
+    event.target.value = ''
+    if (!picked) {
+      return
+    }
+    try {
+      const added = importHistory(await picked.text())
+      reload()
+      toast(added === 1 ? '1 session imported' : `${added} sessions imported`)
+    } catch (error) {
+      toast(error.message === 'Storage is full' ? 'There is no space left to import it' : 'That file is not an exported history')
+    }
   }
 
-  const sessionsPerDayChart = computed(() => {
-    const labels = getDayLabels(30)
-    const labelSet = new Set(labels)
-
-    const datasets = MODES.map(mode => {
-      const counts = {}
-      for (const s of history.value) {
-        if (s.mode !== mode) {
-          continue
-        }
-        const k = dayKey(s.startTime)
-        if (!labelSet.has(k)) {
-          continue
-        }
-        counts[k] = (counts[k] ?? 0) + 1
-      }
-      return {
-        label: MODE_LABELS[mode],
-        data: labels.map(l => counts[l] ?? 0),
-        borderColor: MODE_COLORS[mode],
-        backgroundColor: MODE_COLORS[mode] + '33',
-        fill: false,
-        tension: 0.3,
-      }
-    })
-
-    return {
-      labels,
-      datasets,
-    }
-  })
-
-  // ── Hit distribution doughnut ────────────────────────────────────────────────
-  const hitDistributionChart = computed(() => {
-    let great = 0
-    let good = 0
-    let fail = 0
-    for (const s of filteredHistory.value) {
-      great += s.results.great
-      good += s.results.good
-      fail += s.results.fail
-    }
-    return {
-      labels: ['Great', 'Good', 'Fail'],
-      datasets: [{
-        data: [great, good, fail],
-        backgroundColor: ['#4CAF50', '#FFC107', '#F44336'],
-        borderWidth: 0,
-      }],
-    }
-  })
-
-  // ── Accuracy by mode bar chart ───────────────────────────────────────────────
-  const accuracyByModeChart = computed(() => {
-    const data = MODES.map(mode => {
-      const sessions = history.value.filter(s => s.mode === mode)
-      let great = 0
-      let total = 0
-      for (const s of sessions) {
-        great += s.results.great
-        total += s.results.great + s.results.good + s.results.fail
-      }
-      return total === 0 ? 0 : Math.round((great / total) * 100)
-    })
-    return {
-      labels: MODES.map(m => MODE_LABELS[m]),
-      datasets: [{
-        label: 'Great %',
-        data,
-        backgroundColor: MODES.map(m => MODE_COLORS[m]),
-        borderRadius: 6,
-      }],
-    }
-  })
-
-  // ── Accuracy trend (last 60 sessions) ───────────────────────────────────────
-  const accuracyTrendChart = computed(() => {
-    const sessions = filteredHistory.value.slice(-60)
-    const data = sessions.map(s => {
-      const total = s.results.great + s.results.good + s.results.fail
-      return total === 0 ? null : Math.round((s.results.great / total) * 100)
-    })
-    return {
-      labels: sessions.map((_, i) => `#${i + 1}`),
-      datasets: [{
-        label: 'Great %',
-        data,
-        borderColor: '#00BCD4',
-        backgroundColor: '#00BCD422',
-        fill: true,
-        tension: 0.4,
-        spanGaps: true,
-        pointRadius: 3,
-      }],
-    }
-  })
-
-  // ── Chart options ────────────────────────────────────────────────────────────
-  const lineOpts = {
-    responsive: true,
-    maintainAspectRatio: false,
-    plugins: { legend: { labels: { color: '#fff' } } },
-    scales: {
-      x: { ticks: { color: '#aaa' }, grid: { color: '#333' } },
-      y: { ticks: { color: '#aaa' }, grid: { color: '#333' }, beginAtZero: true },
-    },
-  }
-
-  const barOpts = {
-    responsive: true,
-    maintainAspectRatio: false,
-    plugins: { legend: { display: false } },
-    scales: {
-      x: { ticks: { color: '#aaa' }, grid: { color: '#333' } },
-      y: {
-        ticks: { color: '#aaa', callback: v => `${v}%` },
-        grid: { color: '#333' },
-        beginAtZero: true,
-        max: 100,
-      },
-    },
-  }
-
-  const doughnutOpts = {
-    responsive: true,
-    maintainAspectRatio: false,
-    plugins: { legend: { labels: { color: '#fff' } } },
-  }
-
-  const trendOpts = {
-    ...lineOpts,
-    scales: {
-      ...lineOpts.scales,
-      y: {
-        ...lineOpts.scales.y,
-        max: 100,
-        ticks: { color: '#aaa', callback: v => `${v}%` },
-      },
-    },
-  }
-
-  function handleClear () {
+  function clear () {
     clearHistory()
-    history.value = []
-    showClearDialog.value = false
+    reload()
+    clearOpen.value = false
   }
 </script>
 
 <template>
-  <v-container class="stats-page" fluid>
-    <v-row align="center" class="mb-4">
-      <v-col>
-        <h1 class="text-h5 font-weight-bold">
-          Your Stats
-        </h1>
-      </v-col>
+  <div class="page">
+    <h1>Your stats</h1>
 
-      <v-col cols="auto">
-        <v-btn
-          color="error"
-          size="small"
-          variant="outlined"
-          @click="showClearDialog = true"
-        >
-          Clear History
-        </v-btn>
-      </v-col>
-    </v-row>
+    <template v-if="!ready" />
 
-    <!-- Mode filter tabs -->
-    <v-tabs v-model="modeFilter" class="mb-6" color="white">
-      <v-tab value="all">
-        All
-      </v-tab>
+    <div v-else-if="history.length === 0" class="empty">
+      <p class="lead">Nothing here yet. Finish a run and this page will show whether you press early or late, how your great rate changes, and which perks throw you off.</p>
 
-      <v-tab
-        v-for="mode in MODES"
-        :key="mode"
-        :value="mode"
-      >
-        {{ MODE_LABELS[mode] }}
-      </v-tab>
-    </v-tabs>
-
-    <!-- Summary cards -->
-    <v-row class="mb-6">
-      <v-col
-        v-for="card in [
-          { label: 'Sessions', value: totalSessions, icon: 'mdi-gamepad-variant' },
-          { label: 'Great accuracy', value: overallAccuracy + '%', icon: 'mdi-target' },
-          { label: 'Avg duration', value: avgDuration, icon: 'mdi-timer-outline' },
-          { label: 'Completion rate', value: completionRate + '%', icon: 'mdi-check-circle-outline' },
-        ]"
-        :key="card.label"
-        cols="6"
-        lg="3"
-        md="3"
-      >
-        <v-card class="stat-card pa-4" rounded="lg">
-          <div class="d-flex align-center gap-3">
-            <v-icon :icon="card.icon" size="32" />
-
-            <div>
-              <div class="text-h5 font-weight-bold">
-                {{ card.value }}
-              </div>
-
-              <div class="text-caption text-medium-emphasis">
-                {{ card.label }}
-              </div>
-            </div>
-          </div>
-        </v-card>
-      </v-col>
-    </v-row>
-
-    <div v-if="history.length === 0" class="text-center text-medium-emphasis py-16">
-      <v-icon class="mb-4" size="64">
-        mdi-chart-line
-      </v-icon>
-
-      <div class="text-h6">
-        No data yet
-      </div>
-
-      <div class="text-body-2">
-        Play some sessions to see your stats here.
+      <div class="row">
+        <RouterLink class="btn btn-main" to="/">Start training</RouterLink>
+        <button class="btn" type="button" @click="file.click()">Import history</button>
       </div>
     </div>
 
     <template v-else>
-      <!-- Sessions per day -->
-      <v-card class="chart-card mb-6 pa-4" rounded="lg">
-        <div class="text-subtitle-1 font-weight-medium mb-3">
-          Sessions per day (last 30 days)
+      <div class="filters">
+        <label>Mode
+          <select v-model="mode">
+            <option value="all">All modes</option>
+
+            <template v-for="(label, key) in MODE_LABELS" :key="key">
+              <option v-if="playedModes.has(key)" :value="key">{{ label }}</option>
+            </template>
+          </select>
+        </label>
+
+        <label>Period
+          <select v-model.number="range">
+            <option v-for="option in RANGES" :key="option.value" :value="option.value">{{ option.label }}</option>
+          </select>
+        </label>
+      </div>
+
+      <p v-if="sessions.length === 0" class="lead">No runs match these filters. Pick a longer period or another mode.</p>
+
+      <template v-else>
+        <section class="overview">
+          <p class="hero"><strong>{{ headline.value }}%</strong> <span>{{ headline.label }}</span></p>
+
+          <dl>
+            <div><dt>Hit, great or good</dt><dd>{{ totals.hitRate }}%</dd></div>
+            <div><dt>Longest great streak</dt><dd>{{ totals.bestStreak || 'Not recorded' }}</dd></div>
+            <div><dt>Checks</dt><dd>{{ totals.checks.toLocaleString('en') }}</dd></div>
+            <div><dt>Time trained</dt><dd>{{ formatDuration(totals.duration) }}</dd></div>
+          </dl>
+        </section>
+
+        <section class="panel">
+          <h2>When you press</h2>
+
+          <template v-if="hits.length > 0">
+            <p class="advice">{{ timingAdvice(aim) }}</p>
+            <TimingHistogram :hits="hits" />
+            <p v-if="aim.count >= 5" class="note">Half of your presses land within {{ aim.spread }} ms of your usual moment. {{ aim.count.toLocaleString('en') }} presses, measured from the centre of the zone.</p>
+          </template>
+
+          <p v-else class="note">These runs were saved before the trainer measured timing. Your next run will show up here.</p>
+        </section>
+
+        <div class="pair">
+          <div>
+            <section class="panel">
+              <h2>{{ mode === 'glyph' ? 'Hit' : 'Great' }} rate by {{ progress.unit }}</h2>
+              <TrendLine :key="`${mode}-${range}`" :points="progress.points" :unit="progress.unit" />
+
+              <p class="note">Dots are single {{ progress.unit }}s. The line averages the last 5.</p>
+            </section>
+
+            <section class="panel">
+              <h2>Practice, last 16 weeks</h2>
+              <PracticeCalendar :days="days" />
+            </section>
+          </div>
+
+          <div>
+            <section class="panel">
+              <h2>Results by mode</h2>
+              <ResultBars :rows="modes" />
+            </section>
+
+            <section class="panel">
+              <h2>What throws you off</h2>
+
+              <div v-if="impact.rows.length > 0" class="scroll-x">
+                <table>
+                  <thead><tr><th scope="col">Equipped</th><th class="num" scope="col">Great</th><th class="num" scope="col">Miss</th><th v-if="impact.base" class="num" scope="col">Difference</th></tr></thead>
+
+                  <tbody>
+                    <tr v-if="impact.base"><td>Nothing</td><td class="num">{{ impact.base.greatRate }}%</td><td class="num">{{ 100 - impact.base.hitRate }}%</td><td class="num" /></tr>
+
+                    <tr v-for="row in impact.rows" :key="row.item.prop">
+                      <td>{{ row.item.name }}</td>
+                      <td class="num">{{ row.greatRate }}%</td>
+                      <td class="num">{{ 100 - row.hitRate }}%</td>
+                      <td v-if="impact.base" class="num">{{ signed(row.greatRate - impact.base.greatRate) }} points</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <p v-else class="note">Play at least 10 generator or healing checks with a perk equipped to compare it here.</p>
+            </section>
+          </div>
         </div>
 
-        <div class="chart-container">
-          <Line
-            :data="sessionsPerDayChart"
-            :options="lineOpts"
-          />
-        </div>
-      </v-card>
+        <section>
+          <h2>Recent runs</h2>
 
-      <v-row class="mb-6">
-        <!-- Hit distribution -->
-        <v-col cols="12" md="5">
-          <v-card class="chart-card pa-4" height="100%" rounded="lg">
-            <div class="text-subtitle-1 font-weight-medium mb-3">
-              Hit distribution
-            </div>
+          <div class="scroll-x">
+            <table>
+              <thead><tr><th scope="col">When</th><th scope="col">Mode</th><th class="num" scope="col">Great</th><th class="num" scope="col">Good</th><th class="num" scope="col">Miss</th><th class="num" scope="col">Usual timing</th><th scope="col">Equipped</th></tr></thead>
 
-            <div class="chart-container chart-container--sm">
-              <Doughnut
-                :data="hitDistributionChart"
-                :options="doughnutOpts"
-              />
-            </div>
-          </v-card>
-        </v-col>
+              <tbody>
+                <tr v-for="s in recent" :key="s.id">
+                  <td>{{ dateTime(s.startTime) }}</td>
+                  <td>{{ MODE_LABELS[s.mode] ?? s.mode }}</td>
+                  <td class="num">{{ s.results.great }}</td>
+                  <td class="num">{{ s.results.good }}</td>
+                  <td class="num">{{ s.results.fail }}</td>
+                  <td class="num">{{ timing(presses([s])) ? `${signed(timing(presses([s])).bias)} ms` : '' }}</td>
+                  <td>{{ names(s) }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
 
-        <!-- Accuracy by mode -->
-        <v-col cols="12" md="7">
-          <v-card class="chart-card pa-4" height="100%" rounded="lg">
-            <div class="text-subtitle-1 font-weight-medium mb-3">
-              Great accuracy by mode
-            </div>
+          <button v-if="shown < sessions.length" class="btn btn-small more" type="button" @click="shown += PAGE">Show more</button>
+        </section>
+      </template>
 
-            <div class="chart-container chart-container--sm">
-              <Bar
-                :data="accuracyByModeChart"
-                :options="barOpts"
-              />
-            </div>
-          </v-card>
-        </v-col>
-      </v-row>
-
-      <!-- Accuracy trend -->
-      <v-card class="chart-card pa-4" rounded="lg">
-        <div class="text-subtitle-1 font-weight-medium mb-3">
-          Accuracy trend (last 60 sessions)
-        </div>
-
-        <div class="chart-container">
-          <Line
-            :data="accuracyTrendChart"
-            :options="trendOpts"
-          />
-        </div>
-      </v-card>
+      <section class="row">
+        <button class="btn" type="button" @click="exportHistory">Export history</button>
+        <button class="btn" type="button" @click="file.click()">Import history</button>
+        <button class="btn btn-danger" type="button" @click="clearOpen = true">Delete history</button>
+      </section>
     </template>
 
-    <!-- Clear confirmation dialog -->
-    <v-dialog v-model="showClearDialog" max-width="400">
-      <v-card>
-        <v-card-title>Clear history?</v-card-title>
-        <v-card-text>This will permanently delete all your session history. This cannot be undone.</v-card-text>
+    <input
+      ref="file"
+      accept=".txt,text/plain"
+      aria-label="History file"
+      hidden
+      type="file"
+      @change="onFile"
+    >
 
-        <v-card-actions>
-          <v-spacer />
+    <AppDialog v-model="clearOpen" title="Delete history?">
+      <p>All {{ history.length }} runs will be removed from this device. This cannot be undone. Export them first if you want a copy.</p>
 
-          <v-btn @click="showClearDialog = false">
-            Cancel
-          </v-btn>
-
-          <v-btn color="error" @click="handleClear">
-            Clear
-          </v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
-  </v-container>
+      <div class="row">
+        <button class="btn btn-danger" type="button" @click="clear">Delete history</button>
+        <button class="btn" type="button" @click="clearOpen = false">Keep it</button>
+      </div>
+    </AppDialog>
+  </div>
 </template>
 
 <style scoped>
-.stats-page {
-  max-width: 1100px;
-  margin: 0 auto;
-  padding-top: 24px;
-  padding-bottom: 48px;
-}
+section { margin-top: 24px; }
+.pair + section { margin-top: 56px; }
+section > h2,
+.panel h2 { margin-bottom: 14px; font-size: 1.9rem; }
+.filters { display: flex; flex-wrap: wrap; gap: 14px 24px; margin-top: 24px; }
+.filters + .lead { margin-top: 28px; }
+.filters label { display: grid; gap: 4px; color: var(--mist); font-size: 0.9375rem; }
+select { min-height: 44px; padding: 0 12px; border: 1px solid var(--fog); border-radius: 3px; background: var(--pine); color: var(--bone); font-size: 1rem; }
 
-.stat-card {
-  background: rgba(255, 255, 255, 0.05);
-}
+.overview { display: flex; flex-wrap: wrap; align-items: end; gap: 28px 64px; margin: 40px 0 36px; }
+.hero strong { font-size: clamp(4rem, 9vw, 6rem); font-weight: 600; line-height: 0.9; letter-spacing: -0.03em; }
+.hero span { display: block; margin-top: 10px; font-size: 1.1875rem; }
+.overview dl { flex: 1 1 420px; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 18px 28px; }
+.overview dt { color: var(--mist); font-size: 0.9375rem; }
+.overview dd { font-size: 1.375rem; font-weight: 600; }
 
-.chart-card {
-  background: rgba(255, 255, 255, 0.05);
-}
-
-.chart-container {
-  position: relative;
-  height: 280px;
-}
-
-.chart-container--sm {
-  height: 220px;
-}
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 24px; margin-top: 24px; }
+.pair > div { display: grid; gap: 24px; align-content: start; min-width: 0; }
+.pair .panel { min-width: 0; margin: 0; }
+svg + .note,
+.plot + .note { margin-top: 10px; }
+.advice { margin-bottom: 18px; font-size: 1.125rem; font-weight: 600; }
+.note { color: var(--mist); font-size: 0.9688rem; }
+figure + .note { margin-top: 16px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
+.empty { margin-top: 20px; }
+.more { margin-top: 16px; }
+td { white-space: nowrap; }
+td:last-child:not(.num) { white-space: normal; min-width: 160px; }
 </style>

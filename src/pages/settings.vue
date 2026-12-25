@@ -1,373 +1,199 @@
 <script setup>
-  import { onMounted, ref } from 'vue'
-  import { useToast } from 'vue-toast-notification'
-  import { isConnected, PSC, waitInput, XBOX } from '../plugins/controller'
-  import GameState from '../plugins/store/gameState'
+  import { onBeforeUnmount, ref, watch } from 'vue'
+  import { buttonName, cancelInput, isConnected, waitInput } from '@/plugins/controller'
+  import { keyName } from '@/plugins/keys'
+  import GameState from '@/plugins/store/gameState'
+  import { toast } from '@/plugins/toast'
 
-  const settings = ref({
-    keyboard: {
-      keys: [],
-    },
-    controller: {
-      keys: [],
-    },
+  const { settings } = GameState.getState()
+  const waiting = ref(null) // { device, target } while a new key or button is awaited
+  const waitingOpen = ref(false)
+
+  watch(settings, () => GameState.saveState())
+  watch(waitingOpen, open => {
+    if (!open) {
+      stopWaiting()
+    }
   })
-  const keyboardModel = ref(false)
-  const controllerModal = ref(false)
-  let callback = null
-  function event (e) {
-    if (keyboardModel.value) {
-      callback(e.code)
-      window.removeEventListener('keydown', event)
-      save()
+
+  const single = {
+    keyboard: [
+      { target: 'startKey', label: 'Start or resume' },
+      { target: 'stopKey', label: 'Stop' },
+      { target: 'pauseKey', label: 'Pause' },
+    ],
+    controller: [
+      { target: 'startKey', label: 'Start or resume' },
+      { target: 'stopKey', label: 'Stop' },
+    ],
+  }
+
+  function assign (code) {
+    const { device, target } = waiting.value
+    if (target !== 'keys') {
+      settings[device][target] = code
+    } else if (!settings[device].keys.includes(code)) {
+      settings[device].keys.push(code)
+    }
+    waitingOpen.value = false
+  }
+
+  function onKey (event) {
+    event.preventDefault()
+    event.stopPropagation()
+    if (event.code === 'Escape') {
+      waitingOpen.value = false
+    } else if (event.code) {
+      assign(event.code)
     }
   }
 
-  function updateKeyboard (key) {
-    keyboardModel.value = true
-    callback = s => {
-      settings.value.keyboard[key] = s
-      keyboardModel.value = false
-    }
-    window.addEventListener('keydown', event)
-  }
-
-  async function updateController (key) {
-    controllerModal.value = true
-    const code = await waitInput()
-    if (controllerModal.value === false) {
+  async function listen (device, target) {
+    if (device === 'controller' && !isConnected()) {
+      toast('Connect the controller and press any button on it first')
       return
     }
-    settings.value.controller[key] = code[0]
-    controllerModal.value = false
-  }
-
-  async function addController () {
-    if (!isConnected()) {
-      return useToast().error(
-        'Please connect the controller first, if it is connected press a button on the controller to detect it',
-      )
-    }
-    controllerModal.value = true
-    const code = await waitInput()
-    if (controllerModal.value === false) {
-      return
-    }
-    if (!settings.value.controller.keys.includes(code[0])) {
-      settings.value.controller.keys.push(code[0])
-    }
-    controllerModal.value = false
-  }
-
-  function changeMouseEvent () {
-    if (settings.value.specialMouse) {
-      history.pushState(null, null, location.href)
-      window.addEventListener('popstate', function () {
-        history.go(1)
-      })
+    waiting.value = { device, target }
+    waitingOpen.value = true
+    if (device === 'keyboard') {
+      window.addEventListener('keydown', onKey, true)
     } else {
-      window.addEventListener('popstate', function () {})
+      assign(await waitInput())
     }
-    save()
   }
 
-  function addKeyboard () {
-    keyboardModel.value = true
-    callback = key => {
-      if (!settings.value.keyboard.keys.includes(key)) {
-        settings.value.keyboard.keys.push(key)
-      }
-      keyboardModel.value = false
-    }
-    window.addEventListener('keydown', event)
-  }
-  function cancelKeyboard () {
-    keyboardModel.value = false
-    window.removeEventListener('keydown', event)
-  }
-  function save () {
-    GameState.saveState()
+  function stopWaiting () {
+    window.removeEventListener('keydown', onKey, true)
+    cancelInput()
+    waiting.value = null
   }
 
-  onMounted(() => {
-    settings.value = GameState.getState().settings
-  })
+  function remove (device, code) {
+    settings[device].keys = settings[device].keys.filter(key => key !== code)
+  }
+
+  onBeforeUnmount(stopWaiting)
+
+  const label = (device, code) => device === 'keyboard' ? keyName(code) : buttonName(code)
+  const volume = value => value === 0 ? 'Off' : `${value}%`
 </script>
 
 <template>
-  <div class="ma-5">
-    <v-dialog v-model="keyboardModel" persistent width="500px">
-      <v-card class="pa-5">
-        <v-card-title class="text-center">Add Keyboard event</v-card-title>
+  <div class="page">
+    <h1>Settings</h1>
+    <p class="lead">Match your setup: use the keys you use in the game, and a frame rate close to it.</p>
 
-        <v-card-text class="text-center">
-          <p>Press a keyboard key</p>
+    <section class="panel">
+      <h2>Display and sound</h2>
 
-          <v-progress-circular
-            class="ma-10"
-            color="primary"
-            indeterminate
-          />
+      <div class="fields">
+        <RangeField
+          v-model="settings.dialScale"
+          :format="v => `${v}%`"
+          hint="100% is the size in the game."
+          :initial="100"
+          label="Dial size"
+          :max="250"
+          :min="70"
+          :step="10"
+        />
 
-          <p>Waiting for user input...</p>
-        </v-card-text>
+        <RangeField
+          v-model="settings.fps"
+          :format="v => `${v} fps`"
+          hint="Lower it to 30 or 60 to feel like a console."
+          :initial="120"
+          label="Frame rate limit"
+          :max="240"
+          :min="15"
+          :step="5"
+        />
 
-        <v-card-actions>
-          <v-btn @click="cancelKeyboard">Cancel</v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
+        <RangeField
+          v-model="settings.sound"
+          :format="volume"
+          hint="Warning, great and good sounds."
+          :initial="100"
+          label="Skill check volume"
+          :max="100"
+          :min="0"
+          :step="5"
+        />
 
-    <v-dialog v-model="controllerModal" persistent width="500px">
-      <v-card class="pa-5">
-        <v-card-title class="text-center">Add Controller event</v-card-title>
+        <RangeField
+          v-model="settings.surround"
+          :format="volume"
+          hint="Explosions and finished generators."
+          :initial="100"
+          label="Generator volume"
+          :max="100"
+          :min="0"
+          :step="5"
+        />
+      </div>
 
-        <v-card-text class="text-center">
-          <p>Press a controller button</p>
+      <CheckField v-model="settings.calmEffects" class="calm" hint="No shaking, sparks or flashing lights. Also follows your system’s reduced motion setting." label="Calm effects" />
+    </section>
 
-          <v-progress-circular
-            class="ma-10"
-            color="primary"
-            indeterminate
-          />
+    <section class="panel">
+      <h2>Mouse and touch</h2>
 
-          <p>Waiting for user input...</p>
-        </v-card-text>
+      <div class="fields">
+        <CheckField v-model="settings.mouse" hint="Left, right and middle button." label="Mouse buttons" />
+        <CheckField v-model="settings.specialMouse" hint="Buttons 4 and 5. They will not go back or forward during a run." label="Side buttons" />
+        <CheckField v-model="settings.wheel" hint="One flick counts as one press." label="Mouse wheel" />
+        <CheckField v-model="settings.click" hint="Tap anywhere on the screen." label="Touch" />
+      </div>
+    </section>
 
-        <v-card-actions>
-          <v-btn @click="controllerModal = false">Cancel</v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
+    <div class="devices">
+      <section v-for="device in ['keyboard', 'controller']" :key="device" class="panel">
+        <h2>{{ device === 'keyboard' ? 'Keyboard' : 'Controller' }}</h2>
+        <h3>Hit the skill check</h3>
 
-    <h2 class="text-center mb-5">Settings</h2>
+        <ul>
+          <li v-for="code in settings[device].keys" :key="code">
+            <span class="key">{{ label(device, code) }}</span>
+            <button :aria-label="`Remove ${label(device, code)}`" type="button" @click="remove(device, code)">Remove</button>
+          </li>
 
-    <div class="d-flex justify-center">
-      <v-card style="width: 80vw; min-width: 300px">
-        <v-card-text>
-          <h3 class="text-center mb-5">Animation settings</h3>
+          <li v-if="settings[device].keys.length === 0">None</li>
+        </ul>
 
-          <v-row>
-            <v-col cols="12" md="4">
-              <v-slider
-                v-model="settings.fps"
-                color="light-blue-darken-1"
-                label="SkillCheck FPS"
-                max="120"
-                min="15"
-                thumb-label
-                @update:model-value="save"
-              >
-                <template #append>
-                  <p>{{ parseInt(settings.fps) }}</p>
-                </template>
-              </v-slider>
-            </v-col>
+        <button class="btn btn-small" type="button" @click="listen(device, 'keys')">Add {{ device === 'keyboard' ? 'a key' : 'a button' }}</button>
 
-            <v-col cols="12" md="4">
-              <v-slider
-                v-model="settings.sound"
-                color="light-green-lighten-2"
-                label="SkillCheck sound %"
-                max="100"
-                min="0"
-                thumb-label
-                @update:model-value="save"
-              />
-            </v-col>
+        <dl>
+          <div v-for="row in single[device]" :key="row.target">
+            <dt>{{ row.label }}</dt>
 
-            <v-col cols="12" md="4">
-              <v-slider
-                v-model="settings.surround"
-                color="lime-darken-3"
-                label="Surround Sounds %"
-                max="100"
-                min="0"
-                thumb-label
-                @update:model-value="save"
-              />
-            </v-col>
-          </v-row>
-
-          <h3 class="text-center mb-5">Keybinds</h3>
-
-          <v-row>
-            <v-col cols="12" md="3">
-              <v-checkbox
-                v-model="settings.mouse"
-                label="Mouse L/R event"
-                @update:model-value="save"
-              />
-            </v-col>
-
-            <v-col cols="12" md="3">
-              <v-tooltip
-                text="Mouse M4/M5 event is a special event that is triggered by the mouse buttons M4 and M5. Those buttons are usually located on the side of the mouse. By activating you will not be able to go back in the browser history from this page."
-                width="400px"
-              >
-                <template #activator="{ props }">
-                  <v-checkbox
-                    v-model="settings.specialMouse"
-                    label="Mouse M4/M5 event"
-                    v-bind="props"
-                    @update:model-value="changeMouseEvent"
-                  />
-                </template>
-              </v-tooltip>
-            </v-col>
-
-            <v-col cols="12" md="3">
-              <v-checkbox
-                v-model="settings.wheel"
-                label="Mouse wheel event"
-                @update:model-value="save"
-              />
-            </v-col>
-
-            <v-col cols="12" md="3">
-              <v-checkbox
-                v-model="settings.click"
-                label="Mobile touch screen event"
-                @update:model-value="save"
-              />
-            </v-col>
-          </v-row>
-
-          <v-row>
-            <v-col cols="12" md="6">
-              <h3 class="text-center mb-5">Keyboard</h3>
-
-              <v-list class="mb-5">
-                <v-list-item
-                  prepend-icon="mdi-swap-horizontal"
-                  @click="updateKeyboard('startKey')"
-                >
-                  <v-list-item-title>{{
-                    settings.keyboard.startKey
-                  }}</v-list-item-title>
-
-                  <v-list-item-subtitle>Keyboard Start/Resume Game key</v-list-item-subtitle>
-                </v-list-item>
-
-                <v-list-item
-                  prepend-icon="mdi-swap-horizontal"
-                  @click="updateKeyboard('stopKey')"
-                >
-                  <v-list-item-title>{{
-                    settings.keyboard.stopKey
-                  }}</v-list-item-title>
-
-                  <v-list-item-subtitle>Keyboard Stop/Pause Game key</v-list-item-subtitle>
-                </v-list-item>
-              </v-list>
-
-              <v-select
-                v-model="settings.keyboard.keys"
-                :items="settings.keyboard.keys"
-                label="Keyboard SkillCheck events"
-                multiple
-                variant="underlined"
-              >
-                <template #selection="{ item, index }">
-                  <v-chip v-if="index < 6">
-                    <span>{{ item.title }}</span>
-                  </v-chip>
-
-                  <span v-else-if="index === 6">+{{ index - 5 }}</span>
-                </template>
-
-                <template #append>
-                  <v-btn icon variant="flat" @click="addKeyboard">
-                    <v-icon>mdi-plus</v-icon>
-                  </v-btn>
-                </template>
-
-                <template #item="{ item }">
-                  <v-list-item
-                    prepend-icon="mdi-trash-can"
-                    :title="item.title"
-                    @click="
-                      settings.keyboard.keys.splice(
-                        settings.keyboard.keys.indexOf(item.title),
-                        1,
-                      )
-                    "
-                  />
-                </template>
-              </v-select>
-            </v-col>
-
-            <v-col cols="12" md="6">
-              <h3 class="text-center mb-5">Controller</h3>
-
-              <v-list class="mb-5">
-                <v-list-item
-                  prepend-icon="mdi-swap-horizontal"
-                  @click="updateController('startKey')"
-                >
-                  <v-list-item-title>{{ XBOX[settings.controller.startKey] }} /
-                    {{ PSC[settings.controller.startKey] }}</v-list-item-title>
-
-                  <v-list-item-subtitle>Controller Start/Resume Game key</v-list-item-subtitle>
-                </v-list-item>
-
-                <v-list-item
-                  prepend-icon="mdi-swap-horizontal"
-                  @click="updateController('stopKey')"
-                >
-                  <v-list-item-title>{{ XBOX[settings.controller.stopKey] }} /
-                    {{ PSC[settings.controller.stopKey] }}</v-list-item-title>
-
-                  <v-list-item-subtitle>Controller Stop/Pause Game key</v-list-item-subtitle>
-                </v-list-item>
-              </v-list>
-
-              <v-select
-                v-model="settings.controller.keys"
-                :items="settings.controller.keys"
-                label="Controller SkillCheck events"
-                multiple
-                variant="underlined"
-              >
-                <template #selection="{ item, index }">
-                  <v-chip v-if="index < 6">
-                    <span>{{ XBOX[parseInt(item.title)] }} /
-                      {{ PSC[parseInt(item.title)] }}</span>
-                  </v-chip>
-
-                  <span v-else-if="index === 6">+{{ index - 5 }}</span>
-                </template>
-
-                <template #append>
-                  <v-btn icon variant="flat" @click="addController">
-                    <v-icon>mdi-plus</v-icon>
-                  </v-btn>
-                </template>
-
-                <template #item="{ item }">
-                  <v-list-item
-                    prepend-icon="mdi-trash-can"
-                    @click="
-                      settings.controller.keys.splice(
-                        settings.controller.keys.indexOf(parseInt(item.title)),
-                        1,
-                      )
-                    "
-                  >
-                    <v-list-item-title>{{ XBOX[parseInt(item.title)] }} /
-                      {{ PSC[parseInt(item.title)] }}
-                    </v-list-item-title>
-                  </v-list-item>
-                </template>
-              </v-select>
-            </v-col>
-          </v-row>
-        </v-card-text>
-
-        <v-card-actions />
-      </v-card>
+            <dd>
+              <span class="key">{{ label(device, settings[device][row.target]) }}</span>
+              <button :aria-label="`Change ${row.label}`" type="button" @click="listen(device, row.target)">Change</button>
+            </dd>
+          </div>
+        </dl>
+      </section>
     </div>
+
+    <AppDialog v-model="waitingOpen" :title="waiting?.device === 'controller' ? 'Press a button' : 'Press a key'">
+      <p>{{ waiting?.device === 'controller' ? 'Press the controller button you want to use.' : 'Press the key you want to use, or Escape to cancel.' }}</p>
+    </AppDialog>
   </div>
 </template>
 
-<style scoped></style>
+<style scoped>
+.panel { margin: 20px 0; }
+.lead + .panel { margin-top: 36px; }
+h2 { margin-bottom: 18px; font-size: 1.9rem; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px 48px; }
+.calm { margin-top: 14px; }
+.devices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 20px; }
+.devices .panel { margin: 0; }
+ul { margin: 10px 0 14px; list-style: none; }
+li,
+dl > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; border-bottom: 1px solid var(--pine-up); }
+dl { margin-top: 22px; }
+dd { display: flex; align-items: center; gap: 14px; }
+li button,
+dd button { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--lamp); text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
+</style>

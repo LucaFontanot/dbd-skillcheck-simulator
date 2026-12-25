@@ -1,12 +1,8 @@
-import { useToast } from 'vue-toast-notification'
+import { reactive } from 'vue'
+import { sendCommand, sendHit } from './input'
 import GameState from './store/gameState'
+import { toast } from './toast'
 
-let gameState = null
-
-const controllers = {}
-const buttonbefore = {}
-const gamepadmap = {}
-let callbacks = []
 const XBOX = {
   0: 'A',
   1: 'B',
@@ -46,115 +42,81 @@ const PSC = {
   16: '⛌',
 }
 
-function updateStatus () {
-  for (const i in controllers) {
-    const controller = navigator.getGamepads()[i]
-    for (const [j, button] of controller.buttons.entries()) {
-      let pressed = button === 1
-      let val = button
+/** Button names of each connected controller, by gamepad index. */
+const connected = reactive({})
+const held = {}
+let waiting = null
+let frame = null
 
-      if (typeof button === 'object') {
-        pressed = val.pressed
-        val = val.value
-      }
-      if (buttonbefore[i] === undefined) {
-        buttonbefore[i] = {}
-      }
-      if (buttonbefore[i]['buttons'] === undefined) {
-        buttonbefore[i]['buttons'] = {}
-      }
-      if (pressed) {
-        let valid = false
+function onPress (button) {
+  if (waiting) {
+    waiting(button)
+    waiting = null
+    return
+  }
+  const state = GameState.getState()
+  const { startKey, stopKey, keys } = state.settings.controller
+  if (state.playStatus === 'start') {
+    if (keys.includes(button)) {
+      sendHit()
+    } else if (button === stopKey) {
+      sendCommand('stop')
+    }
+  } else if (button === startKey) {
+    sendCommand('start')
+  } else if (state.playStatus === 'pause' && button === stopKey) {
+    sendCommand('stop')
+  }
+}
 
-        if (buttonbefore[i]['buttons'].hasOwnProperty(j)) {
-          if (buttonbefore[i]['buttons'][j].pressed === false) {
-            valid = true
-          }
-        } else {
-          valid = true
-        }
-        if (valid) {
-          for (const callback of callbacks) {
-            callback(j, gamepadmap[i][j])
-          }
-          callbacks = []
-          if (gameState.settings.controller.keys.includes(j)) {
-            document.dispatchEvent(new Event('skillchedkClick'))
-          }
-          if (
-            j === gameState.settings.controller.startKey
-            && gameState.playStatus === 'stop'
-          ) {
-            // event.startGame()
-          } else if (
-            j === gameState.settings.controller.stopKey
-            && gameState.playStatus === 'start'
-          ) {
-            // event.pauseGame()
-          } else if (
-            j === gameState.settings.controller.startKey
-            && gameState.playStatus === 'pause'
-          ) {
-            // event.resumeGame()
-          }
-        }
+function poll () {
+  for (const gamepad of navigator.getGamepads()) {
+    if (!gamepad || !connected[gamepad.index]) {
+      continue
+    }
+    const before = held[gamepad.index] ??= {}
+    for (const [i, button] of gamepad.buttons.entries()) {
+      if (button.pressed && !before[i]) {
+        onPress(i)
       }
-      buttonbefore[i]['buttons'][j] = {
-        pressed,
-        val,
-      }
+      before[i] = button.pressed
     }
   }
-  requestAnimationFrame(updateStatus)
+  frame = isConnected() ? requestAnimationFrame(poll) : null
 }
 
-function addgamepad (gamepad, map) {
-  controllers[gamepad.index] = gamepad
-  gamepadmap[gamepad.index] = map
-  buttonbefore[gamepad.index] = {}
-  requestAnimationFrame(updateStatus)
-  useToast().success('Controller connected')
-}
-
-function removegamepad (gamepad) {
-  delete controllers[gamepad.index]
-  delete gamepadmap[gamepad.index]
-  delete buttonbefore[gamepad.index]
-  useToast().warning('Controller disconnected')
-}
-
-window.addEventListener('gamepadconnected', e => {
-  console.log('GAMEPAD CONNECTED')
-  const controller = navigator.getGamepads()[e.gamepad.index]
-  if (controller.id.toLowerCase().includes('xbox')) {
-    addgamepad(e.gamepad, XBOX)
-  } else {
-    addgamepad(e.gamepad, PSC)
-  }
-})
-
-window.addEventListener('gamepaddisconnected', e => {
-  removegamepad(e.gamepad)
-})
-
-function getMap () {
-  return gamepadmap
-}
-async function waitInput () {
-  return new Promise(resolve => {
-    callbacks.push(function (key, value) {
-      resolve([key, value])
-    })
+function controllerInit () {
+  window.addEventListener('gamepadconnected', ({ gamepad }) => {
+    connected[gamepad.index] = /x-?box|xinput|045e/i.test(gamepad.id) ? XBOX : PSC
+    frame ??= requestAnimationFrame(poll)
+    toast('Controller connected')
+  })
+  window.addEventListener('gamepaddisconnected', ({ gamepad }) => {
+    delete connected[gamepad.index]
+    delete held[gamepad.index]
+    toast('Controller disconnected')
   })
 }
-function controllerInit () {
-  gameState = GameState.getState()
-}
+
 function isConnected () {
-  let i = 0
-  for (const controller in controllers) {
-    i += 1
-  }
-  return i > 0
+  return Object.keys(connected).length > 0
 }
-export { controllerInit, getMap, isConnected, PSC, waitInput, XBOX }
+
+/** Label of a button on the connected controller, or on both families when none is connected. */
+function buttonName (button) {
+  const map = Object.values(connected)[0]
+  return map ? map[button] ?? `Button ${button}` : `${XBOX[button] ?? button} / ${PSC[button] ?? button}`
+}
+
+/** Resolves with the next button pressed. Calling it again, or cancelInput, drops the previous wait. */
+function waitInput () {
+  return new Promise(resolve => {
+    waiting = resolve
+  })
+}
+
+function cancelInput () {
+  waiting = null
+}
+
+export { buttonName, cancelInput, controllerInit, isConnected, PSC, waitInput, XBOX }

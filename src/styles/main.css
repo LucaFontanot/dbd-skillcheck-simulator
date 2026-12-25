@@ -1,0 +1,171 @@
+/*
+ * A generator at night: cold pine-green fog, bone-white dial, and tungsten light
+ * that only comes on when you do well. Red is kept for the needle and for misses.
+ */
+:root {
+  --night: #0b1518;
+  --pine: #14242a;
+  --pine-up: #1c3138;
+  --fog: #2f4a50;
+  --mist: #a3b9b8;
+  --bone: #eef0e6;
+  --lamp: #ffc861;
+  --miss: #ff5a46;
+
+  /* Chart fills, checked for colour-blind separation on --pine */
+  --c-great: #c8941a;
+  --c-good: #3b8fc4;
+  --c-fail: #d63a34;
+
+  --display: 'Big Shoulders Stencil Variable', 'Arial Narrow', sans-serif;
+  --body: 'Schibsted Grotesk Variable', system-ui, sans-serif;
+  --header: 60px;
+  --gutter: clamp(16px, 4vw, 56px);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--night);
+  color-scheme: dark;
+  -webkit-text-size-adjust: 100%;
+  scrollbar-color: var(--fog) var(--night);
+}
+
+body {
+  margin: 0;
+  background: var(--night);
+  color: var(--bone);
+  font: 400 1.0625rem/1.6 var(--body);
+  overflow-x: hidden;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+dl,
+dd,
+figure {
+  margin: 0;
+  padding: 0;
+}
+
+h1,
+h2 {
+  font-family: var(--display);
+  font-weight: 800;
+  line-height: 0.95;
+  text-wrap: balance;
+}
+
+h1 { font-size: clamp(3rem, 8vw, 5.75rem); }
+h2 { font-size: clamp(2.1rem, 4.5vw, 3.1rem); }
+h3 { font-size: 1.125rem; font-weight: 650; line-height: 1.3; }
+p { text-wrap: pretty; }
+
+a { color: var(--lamp); text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 2px; }
+
+:focus-visible {
+  outline: 2px solid var(--lamp);
+  outline-offset: 3px;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 22px;
+  border: 1px solid var(--fog);
+  border-radius: 3px;
+  background: rgb(20 36 42 / 80%);
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--bone);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.btn:hover { border-color: var(--mist); }
+.btn:active { transform: translateY(1px); }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.btn-main { background: var(--lamp); border-color: var(--lamp); color: var(--night); }
+.btn-main:hover { background: #ffd88b; border-color: #ffd88b; }
+.btn-small { min-height: 40px; padding: 0 14px; font-size: 0.9375rem; }
+.btn-danger { border-color: var(--c-fail); }
+
+.page {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: clamp(32px, 6vw, 72px) var(--gutter) 96px;
+}
+.page > h1 { font-size: clamp(2.6rem, 6vw, 4.25rem); }
+.page > .lead { margin-top: 16px; }
+.lead { max-width: 62ch; color: var(--mist); font-size: 1.1875rem; }
+
+.prose { max-width: 70ch; }
+.prose h2 { margin: 2.2em 0 0.5em; font-size: clamp(1.8rem, 3.6vw, 2.4rem); }
+.prose h3 { margin: 1.6em 0 0.3em; }
+.prose p + p,
+.prose ul,
+.prose ol { margin-top: 0.8em; }
+.prose ul,
+.prose ol { padding-left: 1.3em; }
+.prose li + li { margin-top: 0.35em; }
+
+.panel {
+  padding: clamp(18px, 3vw, 28px);
+  background: var(--pine);
+  border-radius: 4px;
+}
+
+table { width: 100%; border-collapse: collapse; font-size: 0.9688rem; }
+th { font-weight: 600; text-align: left; color: var(--mist); }
+th,
+td { padding: 10px 14px 10px 0; border-bottom: 1px solid var(--pine-up); vertical-align: top; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+.scroll-x { overflow-x: auto; }
+
+.key {
+  display: inline-block;
+  padding: 0 0.5em;
+  border-radius: 3px;
+  background: var(--bone);
+  color: var(--night);
+  font-size: 0.875em;
+  font-weight: 650;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

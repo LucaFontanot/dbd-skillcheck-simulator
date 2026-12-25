@@ -1,42 +1,16 @@
 import { fileURLToPath, URL } from 'node:url'
 import Vue from '@vitejs/plugin-vue'
-// Plugins
 import AutoImport from 'unplugin-auto-import/vite'
-import Fonts from 'unplugin-fonts/vite'
 import Components from 'unplugin-vue-components/vite'
 import VueRouter from 'unplugin-vue-router/vite'
-// Utilities
 import { defineConfig } from 'vite'
-import eslintPlugin from 'vite-plugin-eslint'
-import Layouts from 'vite-plugin-vue-layouts-next'
-import Vuetify, { transformAssetUrls } from 'vite-plugin-vuetify'
 
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [
     VueRouter(),
-    Layouts(),
-    Vue({
-      template: { transformAssetUrls },
-    }),
-    // https://github.com/vuetifyjs/vuetify-loader/tree/master/packages/vite-plugin#readme
-    Vuetify({
-      autoImport: true,
-      styles: {
-        configFile: 'src/styles/settings.scss',
-      },
-    }),
+    Vue(),
     Components(),
-    Fonts({
-      google: {
-        families: [
-          {
-            name: 'Roboto',
-            styles: 'wght@100;300;400;500;700;900',
-          },
-        ],
-      },
-    }),
     AutoImport({
       imports: ['vue', 'vue-router'],
       eslintrc: {
@@ -44,9 +18,7 @@ export default defineConfig({
       },
       vueTemplate: true,
     }),
-    eslintPlugin(),
   ],
-  define: { 'process.env': {} },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('src', import.meta.url)),
@@ -56,5 +28,6 @@ export default defineConfig({
   server: {
     port: 3000,
   },
-  base: './',
+  // Folder the site is served from. Set BASE_PATH=/some-folder/ when it is not the domain root.
+  base: process.env.BASE_PATH ?? '/',
 })

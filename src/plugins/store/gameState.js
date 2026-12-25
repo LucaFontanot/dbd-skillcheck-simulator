@@ -1,17 +1,107 @@
-import { defineStore } from 'pinia'
+import { reactive } from 'vue'
 import Static from '@/plugins/store/static'
 
+const STORAGE_KEY = 'gameState'
+
+function defaults () {
+  return {
+    playStatus: 'stop',
+    modifiers: JSON.parse(JSON.stringify(Static.modifiers)),
+    effects: {
+      madness: { active: false },
+      correctiveaction: { active: false },
+    },
+    perks: {
+      lullaby: { active: false, tokens: 5, tier: 3 },
+      oppression: { active: false },
+      ruin: { active: false, tier: 3 },
+      coulrophobia: { active: false },
+      unnervingPresence: { active: false, tier: 3 },
+      deadline: { active: false },
+      thisisnothappening: { active: false, tier: 3 },
+      stakeout: { active: false, tokens: 4 },
+      fasttrack: { active: false, tokens: 3 },
+      hyperfocus: { active: false },
+      mercilessStorm: { active: false },
+    },
+    settings: {
+      fps: 120,
+      dialScale: 100, // percent of the size in the game
+      calmEffects: false,
+      mouse: true,
+      specialMouse: false,
+      wheel: true,
+      click: true,
+      sound: 100,
+      surround: 100,
+      keyboard: {
+        startKey: 'Enter',
+        stopKey: 'Enter',
+        pauseKey: 'KeyP',
+        keys: ['Space'],
+      },
+      controller: {
+        startKey: 2,
+        stopKey: 2,
+        keys: [1],
+      },
+    },
+    records: {
+      endlessScore: 0,
+      endlessChecks: 0,
+    },
+  }
+}
+
+/** Merge a saved object into the defaults, ignoring unknown keys and wrong types. */
+export function updateObjProps (obj, props) {
+  if (typeof props !== 'object' || props === null) {
+    return
+  }
+  for (const key of Object.keys(obj)) {
+    const saved = props[key]
+    const current = obj[key]
+    if (saved === undefined || saved === null) {
+      continue
+    }
+    if (typeof current === 'object' && !Array.isArray(current)) {
+      updateObjProps(current, saved)
+    } else if (typeof saved === typeof current && Array.isArray(saved) === Array.isArray(current)) {
+      obj[key] = saved
+    }
+  }
+}
+
 class GameState {
-  updateObjProps (obj, props) {
-    for (const key in props) {
-      if (obj[key] === undefined) {
-        continue
+  constructor () {
+    this.gameState = reactive(defaults())
+    this.loaded = false
+  }
+
+  /**
+   * Read the save. Called once the app is mounted, never at import time: the
+   * prerendered HTML is built from the defaults and must match the first render.
+   */
+  load () {
+    if (this.loaded) {
+      return
+    }
+    this.loaded = true
+    try {
+      updateObjProps(this.gameState, JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}'))
+    } catch (error) {
+      console.warn('Saved settings could not be read, using defaults', error)
+    }
+    this.gameState.playStatus = 'stop'
+    // Older saves can hold values a perk no longer allows (Fast Track went from 27 tokens to 3).
+    for (const [prop, perk] of Object.entries(Static.perks)) {
+      const saved = this.gameState.perks[prop]
+      if (perk.tokenRange && !perk.tokenRange.includes(saved.tokens)) {
+        saved.tokens = perk.tokenRange.at(-1)
       }
-      if (typeof props[key] === 'object' && !Array.isArray(props[key])) {
-        this.updateObjProps(obj[key], props[key])
-        continue
+      if (perk.tierRange && !perk.tierRange.includes(saved.tier)) {
+        saved.tier = perk.tierRange.at(-1)
       }
-      obj[key] = props[key]
     }
   }
 
@@ -19,175 +109,17 @@ class GameState {
     return Static
   }
 
-  loadGameState (gst) {
-    const storage = localStorage.getItem('gameState')
-    if (!storage) {
-      return
-    }
-    this.updateObjProps(gst, JSON.parse(storage))
+  getState () {
+    return this.gameState
   }
 
   saveState () {
-    localStorage.setItem('gameState', JSON.stringify(this.gameState))
-  }
-
-  getState () {
-    if (!this.pinia) {
-      this.pinia = defineStore('gamestate', {
-        state: () => {
-          return this.gameState
-        },
-      })()
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(this.gameState))
+    } catch (error) {
+      console.warn('Settings could not be saved', error)
     }
-    return this.pinia
-  }
-
-  constructor () {
-    this.gameState = {
-      stats: {
-        generators: 0,
-        generatorsTime: 0,
-        generatorsDay: {},
-        generatorsTimeDay: {},
-        generatorGoodSkillChecks: 0,
-        generatorGreatSkillChecks: 0,
-        generatorSkillCheckFails: 0,
-        generatorGoodSkillChecksDay: {},
-        generatorGreatSkillChecksDay: {},
-        generatorSkillCheckFailsDay: {},
-        generatorsWithPerks: {},
-        generatorsWithPerksDay: {},
-        generatorsWithEffects: {},
-        generatorsWithEffectsDay: {},
-        generatorGoodSkillChecksPerks: {},
-        generatorGreatSkillChecksPerks: {},
-        generatorSkillCheckFailsPerks: {},
-        generatorGoodSkillChecksEffects: {},
-        generatorGreatSkillChecksEffects: {},
-        generatorSkillCheckFailsEffects: {},
-        generatorGoodSkillChecksPerksDay: {},
-        generatorGreatSkillChecksPerksDay: {},
-        generatorSkillCheckFailsPerksDay: {},
-        generatorGoodSkillChecksEffectsDay: {},
-        generatorGreatSkillChecksEffectsDay: {},
-        generatorSkillCheckFailsEffectsDay: {},
-
-        ds: 0,
-        dsDay: {},
-        dsEffects: {},
-        dsDayEffects: {},
-        dsFail: 0,
-        dsFailDay: {},
-        dsFailEffects: {},
-        dsFailDayEffects: {},
-
-        gliph: 0,
-        gliphDay: {},
-        gliphEffects: {},
-        gliphDayEffects: {},
-        gliphFail: 0,
-        gliphFailDay: {},
-        gliphSuccess: 0,
-        gliphSuccessDay: {},
-        gliphSuccessEffects: {},
-        gliphSuccessDayEffects: {},
-        gliphFailEffects: {},
-        gliphFailDayEffects: {},
-
-        wiggle: 0,
-        wiggleDay: {},
-        wiggleEffects: {},
-        wiggleDayEffects: {},
-        wiggleFail: 0,
-        wiggleFailDay: {},
-        wiggleFailEffects: {},
-        wiggleFailDayEffects: {},
-        wiggleSuccess: 0,
-        wiggleSuccessDay: {},
-        wiggleSuccessEffects: {},
-        wiggleSuccessDayEffects: {},
-        wiggleGood: 0,
-        wiggleGoodDay: {},
-        wiggleGoodEffects: {},
-        wiggleGoodDayEffects: {},
-      },
-      currentMode: 'generator',
-      playStatus: 'stop',
-      modifiers: JSON.parse(JSON.stringify(this.getStatics().modifiers)),
-      effects: {
-        madness: {
-          active: false,
-        },
-        correctiveaction: {
-          active: false,
-        },
-      },
-      perks: {
-        lullaby: {
-          active: false,
-          tokens: 5,
-          tier: 3,
-        },
-        oppression: {
-          active: false,
-        },
-        ruin: {
-          active: false,
-          tier: 3,
-        },
-        coulrophobia: {
-          active: false,
-        },
-        unnervingPresence: {
-          active: false,
-          tier: 3,
-        },
-        deadline: {
-          active: false,
-        },
-        thisisnothappening: {
-          active: false,
-        },
-        stakeout: {
-          active: false,
-          tokens: 4,
-        },
-        fasttrack: {
-          active: false,
-          tokens: 27,
-        },
-        hyperfocus: {
-          active: false,
-          tokens: 0,
-        },
-        mercilessStorm: {
-          active: false,
-        },
-      },
-      settings: {
-        fps: 120,
-        mouse: true,
-        specialMouse: false,
-        wheel: true,
-        click: true,
-        sound: 100,
-        surround: 100,
-        keyboard: {
-          startKey: 'Enter',
-          stopKey: 'Enter',
-          keys: ['Space'],
-        },
-        controller: {
-          startKey: 2,
-          stopKey: 2,
-          keys: [1],
-        },
-      },
-    }
-    this.pinia = null
-    this.loadGameState(this.gameState)
   }
 }
-const gameState = new GameState()
 
-export default gameState
+export default new GameState()

@@ -1,24 +1,48 @@
-# Dead By Daylight Skill Check Trainer v2
+# DBD Skill Check Simulator
 
-## 🚀 Introduction
+A free Dead by Daylight skill check trainer that runs in the browser. It copies the zone sizes, needle speed and perks of the game, and measures every press in milliseconds so you can see whether you are early or late.
 
+**Modes:** generator, healing, Decisive Strike, glyph, wiggle and endless.
+**Inputs:** keyboard, mouse, wheel, touch, Xbox and PlayStation controllers.
 
-## ❗️ Important Links
+## Development
 
-- 📄 [Docs](https://vuetifyjs.com/)
-- 🚨 [Issues](https://issues.vuetifyjs.com/)
-- 🏬 [Store](https://store.vuetifyjs.com/)
-- 🎮 [Playground](https://play.vuetifyjs.com/)
-- 💬 [Discord](https://community.vuetifyjs.com)
+Requires Node.js 20.19 or later.
 
-## 💿 Install
+```bash
+npm install
+npm run dev      # http://localhost:3000
+npm test         # game rules and statistics
+npm run lint
+npm run build    # writes dist/
+npm run preview  # serves dist/
+```
 
-Set up your project using your preferred package manager. Use the corresponding command to install the dependencies and start the development server:
+## Deployment
 
-| Package Manager                                                | Command        | Start Development Server |
-|---------------------------------------------------------------|----------------| -------------------------|
-| [yarn](https://yarnpkg.com/getting-started)                   | `yarn install` | `yarn dev`               |
-| [npm](https://docs.npmjs.com/cli/v7/commands/npm-install)     | `npm install`  | `npm run dev`            |
-| [pnpm](https://pnpm.io/installation)                          | `pnpm install` | `pnpm dev`               |
-| [bun](https://bun.sh/#getting-started)                        | `bun install`  | `bun dev`                |
+`npm run build` writes one HTML file per page, plus `sitemap.xml` and `robots.txt`. Set the public address before building, because canonical links and the sitemap contain it:
 
+| Variable | Default | Meaning |
+|---|---|---|
+| `SITE_URL` | `https://dbd.lucaservers.com` | Origin of the site, without a path |
+| `BASE_PATH` | `/` | Folder the site is served from, with a slash at both ends |
+
+Any static host works. With nginx:
+
+```nginx
+location / {
+  try_files $uri $uri/ =404;
+}
+error_page 404 /404.html;
+location /assets/ {
+  add_header Cache-Control "public, max-age=604800";
+}
+```
+
+Do not send every address to `index.html`: each page has its own file, and unknown addresses should answer 404.
+
+## Credits
+
+Based on [trekkspace/dbd-skillcheck-simulator](https://github.com/trekkspace/dbd-skillcheck-simulator). Game values come from the [Dead by Daylight Wiki](https://deadbydaylight.wiki.gg/wiki/Skill_Checks).
+
+Unofficial fan project, not affiliated with Behaviour Interactive. Dead by Daylight and its assets belong to Behaviour Interactive.

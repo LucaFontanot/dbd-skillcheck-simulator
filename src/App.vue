@@ -1,219 +1,153 @@
-<template>
-  <v-app>
-    <v-alert
-      class="infobanner"
-      type="info"
-    >V2 is still under development, some features may not work as expected
-      and/or be missing. Please share any feedbacks
-      <a href="https://github.com/LucaFontanot/dbd-skillcheck-simulator/issues">on github</a>
-      by opening an issue</v-alert>
-
-    <v-app-bar class="mobile" prominent style="z-index: 106">
-      <v-app-bar-nav-icon
-        variant="text"
-        @click.stop="drawer = !drawer"
-      />
-
-      <v-toolbar-title>Skill Check Trainer</v-toolbar-title>
-    </v-app-bar>
-
-    <v-navigation-drawer v-model="drawer" style="top: 0; height: 100%">
-      <v-list density="compact" nav>
-        <v-list-item
-          prepend-icon="mdi-account-circle-outline"
-          title="Account"
-        />
-      </v-list>
-
-      <v-divider />
-
-      <v-list>
-        <v-list-item title="Custom mode" to="/">
-          <template #prepend>
-            <img
-              src="@/assets/icons/generator.png"
-              style="margin-right: 32px"
-              width="24px"
-            >
-          </template>
-        </v-list-item>
-
-        <v-list-item title="Decisive Strike" to="/ds">
-          <template #prepend>
-            <img
-              src="@/assets/icons/decisiveStrike.png"
-              style="margin-right: 32px"
-              width="24px"
-            >
-          </template>
-        </v-list-item>
-
-        <v-list-item title="Glyph" to="/gliph">
-          <template #prepend>
-            <img
-              src="@/assets/icons/glyph.png"
-              style="margin-right: 32px"
-              width="24px"
-            >
-          </template>
-        </v-list-item>
-
-        <v-list-item title="Wiggle" to="/wiggle">
-          <template #prepend>
-            <img
-              src="@/assets/icons/wiggle.png"
-              style="margin-right: 32px"
-              width="24px"
-            >
-          </template>
-        </v-list-item>
-      </v-list>
-
-      <v-divider />
-
-      <v-list density="compact" nav>
-        <v-list-item
-          prepend-icon="mdi-tune"
-          title="Modifiers"
-          to="/modifiers"
-        />
-
-        <v-list-item
-          prepend-icon="mdi-chart-line"
-          title="Your stats"
-          to="/stats"
-        />
-
-        <v-list-item
-          prepend-icon="mdi-cog"
-          title="Settings"
-          to="/settings"
-        />
-
-        <v-list-item
-          prepend-icon="mdi-information-outline"
-          title="Privacy & Terms And Condition"
-        />
-
-        <v-list-item
-          prepend-icon="mdi-skip-backward-outline"
-          title="Old version"
-          @click="old"
-        />
-      </v-list>
-    </v-navigation-drawer>
-
-    <v-main>
-      <router-view />
-    </v-main>
-  </v-app>
-</template>
-
-<script lang="ts" setup>
+<script setup>
   import { onMounted, ref, watch } from 'vue'
-  import { controllerInit } from './plugins/controller'
-  import GameState from './plugins/store/gameState'
+  import { useRoute } from 'vue-router'
+  import { MODES, PAGES, REPO } from '@/content/site'
+  import { inputInit } from '@/plugins/input'
+  import GameState from '@/plugins/store/gameState'
+  import { toasts } from '@/plugins/toast'
 
-  const drawer = ref(true)
+  const BASE = import.meta.env.BASE_URL
 
-  function old () {
-    window.location.href = 'https://dbd.lucaservers.com'
-  }
+  const route = useRoute()
+  const state = GameState.getState()
+  const menuOpen = ref(false)
+  const strip = ref(null)
+  const tools = PAGES.filter(page => page.path !== '/privacy/')
 
-  function load () {
-    if (GameState.pinia === null) {
-      return setTimeout(load, 100)
-    }
-    const state = GameState.getState()
-    document.addEventListener('contextmenu', e => {
-      if (state.settings.mouse) {
-        e.preventDefault()
-        document.dispatchEvent(new Event('skillchedkClick'))
-      }
-      return false
-    })
-    window.addEventListener('wheel', e => {
-      if (state.settings.wheel) {
-        e.preventDefault()
-        document.dispatchEvent(new Event('skillchedkClick'))
-      }
-    })
-    let isDown = false
-    window.addEventListener('mousedown', e => {
-      if (state.settings.mouse && !isDown) {
-        e.preventDefault()
-        document.dispatchEvent(new Event('skillchedkClick'))
-        isDown = true
-      }
-    })
-    window.addEventListener('mouseup', e => {
-      isDown = false
-    })
-    let isTouchDown = false
-    window.addEventListener('touchstart', e => {
-      if (state.settings.click && !isTouchDown) {
-        e.preventDefault()
-        document.dispatchEvent(new Event('skillchedkClick'))
-        isTouchDown = true
-      }
-    })
-    window.addEventListener('touchend', e => {
-      isTouchDown = false
-    })
-    let isKeyDown = false
-    window.addEventListener('keydown', e => {
-      if (
-        state.settings.keyboard.startKey === e.code
-        && (state.playStatus === 'stop' || state.playStatus === 'pause')
-      ) {
-        state.playStatus = 'start'
-      } else if (
-        state.settings.keyboard.stopKey === e.code
-        && (state.playStatus === 'start' || state.playStatus === 'pause')
-      ) {
-        state.playStatus = 'stop'
-      }
-      if (state.settings.keyboard.keys.includes(e.code) && !isKeyDown) {
-        document.dispatchEvent(new Event('skillchedkClick'))
-        isKeyDown = true
-      }
-    })
-    window.addEventListener('keyup', e => {
-      isKeyDown = false
-    })
-    if (state.settings.specialMouse) {
-      history.pushState(null, null, location.href)
-      window.addEventListener('popstate', function () {
-        history.go(1)
-      })
-    } else {
-      window.addEventListener('popstate', function () {})
-    }
-    controllerInit()
-  }
+  watch(() => route.path, () => {
+    menuOpen.value = false
+    // Off the link that was clicked, so Enter starts a run instead of following it again.
+    document.querySelector('#main').focus({ preventScroll: true })
+  }, { flush: 'post' })
 
   onMounted(() => {
-    load()
+    GameState.load()
+    inputInit()
+    // On a phone the mode strip scrolls: bring the current mode into view.
+    const current = strip.value.querySelector('.router-link-exact-active')
+    if (current) {
+      strip.value.scrollLeft = current.offsetLeft - (strip.value.clientWidth - current.clientWidth) / 2
+    }
   })
 </script>
-<style scoped>
-@media only screen and (max-width: 1280px) {
-  .mobile {
-    display: block !important;
-  }
-}
 
-.mobile {
-  display: none;
+<template>
+  <a class="skip btn" href="#main">Skip to content</a>
+
+  <header>
+    <RouterLink aria-label="DBD Skill Check Simulator, home" class="brand" to="/">
+      <img alt="" height="34" :src="`${BASE}favicon.svg`" width="34">
+
+      <span>Skill Check</span>
+    </RouterLink>
+
+    <nav aria-label="Tools" class="tools" :class="{ open: menuOpen }">
+      <RouterLink v-for="page in tools" :key="page.path" :to="page.path">{{ page.nav }}</RouterLink>
+    </nav>
+
+    <button :aria-expanded="menuOpen" class="btn btn-small menu" type="button" @click="menuOpen = !menuOpen">Menu</button>
+  </header>
+
+  <nav ref="strip" aria-label="Training modes" class="modes" :class="{ dimmed: state.playStatus === 'start' }">
+    <RouterLink v-for="mode in MODES" :key="mode.id" :to="mode.path">{{ mode.nav }}</RouterLink>
+  </nav>
+
+  <main id="main" tabindex="-1">
+    <RouterView v-slot="{ Component }">
+      <component :is="Component" :key="route.path" />
+    </RouterView>
+  </main>
+
+  <footer>
+    <p>Unofficial fan project, not affiliated with Behaviour Interactive. Dead by Daylight and its assets belong to Behaviour Interactive.</p>
+
+    <nav aria-label="Footer">
+      <RouterLink to="/guide/">Guide</RouterLink>
+      <RouterLink to="/privacy/">Privacy and terms</RouterLink>
+      <a :href="REPO">Source code</a>
+      <a :href="`${REPO}/issues`">Report a problem</a>
+    </nav>
+  </footer>
+
+  <div aria-live="polite" class="toasts">
+    <p v-for="item in toasts" :key="item.id">{{ item.text }}</p>
+  </div>
+</template>
+
+<style scoped>
+.skip { position: fixed; top: -80px; left: 12px; z-index: 50; }
+.skip:focus { top: 12px; }
+main { outline: none; }
+
+header {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--header);
+  padding: 0 var(--gutter);
 }
-.infobanner {
-  position: fixed;
-  height: 100px;
-  max-width: 700px;
-  top: 0;
-  left: 50%;
-  transform: translate(-50%, 0);
-  z-index: 100;
-  opacity: 0.5;
+.brand { display: flex; align-items: center; gap: 10px; color: var(--bone); font: 800 1.75rem/1 var(--display); text-decoration: none; }
+.tools { display: flex; gap: 4px; }
+.tools a { padding: 10px 12px; color: var(--mist); text-decoration: none; }
+.tools a:hover,
+.tools a.router-link-exact-active { color: var(--bone); }
+.menu { display: none; }
+
+.modes {
+  display: flex;
+  gap: clamp(4px, 1.4vw, 20px);
+  height: 44px;
+  padding: 0 calc(var(--gutter) - 8px);
+  overflow-x: auto;
+  scrollbar-width: none;
+  transition: opacity 0.3s;
+}
+.modes::-webkit-scrollbar { display: none; }
+.modes a {
+  flex: none;
+  padding: 0 8px;
+  color: var(--mist);
+  font-weight: 600;
+  line-height: 44px;
+  text-decoration: none;
+  outline-offset: -3px;
+}
+.modes a:hover { color: var(--bone); }
+.modes a.router-link-exact-active { color: var(--bone); box-shadow: inset 0 -3px var(--lamp); }
+.modes.dimmed { opacity: 0.35; }
+
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 16px 48px;
+  padding: 32px var(--gutter) 40px;
+  border-top: 1px solid var(--pine-up);
+  color: var(--mist);
+  font-size: 0.9375rem;
+}
+footer p { max-width: 60ch; }
+footer nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
+footer a { color: var(--bone); }
+
+.toasts { position: fixed; right: 16px; bottom: 16px; z-index: 40; display: grid; gap: 8px; max-width: calc(100vw - 32px); }
+.toasts p { padding: 12px 18px; border-radius: 3px; background: var(--bone); color: var(--night); font-weight: 600; }
+
+@media (max-width: 720px) {
+  .menu { display: inline-flex; }
+  .tools {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    display: none;
+    padding: 8px var(--gutter) 16px;
+    background: var(--night);
+  }
+  .tools.open { display: grid; }
+  .tools a { padding: 13px 0; color: var(--bone); font-size: 1.125rem; }
+  footer nav a { padding: 8px 0; }
 }
 </style>
